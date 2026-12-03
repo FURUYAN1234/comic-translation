@@ -42,10 +42,15 @@ test('late UI result and finally from a stopped action cannot overwrite or unloc
 test('actual stop UI lifecycle is idle-disabled, running-enabled, stopped-disabled and restartable',async()=>{
  const {readFile}=await import('node:fs/promises');const source=await readFile(new URL('../App.jsx',import.meta.url),'utf8');
  let busy=false;const noop=()=>{};
- const values={beginApiWork,cancelApiWork,setApiBusy:v=>{busy=v;},setIsGenerating:noop,setIsImageGenerating:noop,setIsAnalyzingImage:noop,setFieldGenerating:noop,setIsExtracting:noop,setTranslatingRow:noop,imageImportRequestRef:{current:0},extractionSessionRef:{current:0},showStatus:noop};
+ let result=null, history=[];
+ const pendingImage={current:null};
+ const values={beginApiWork,cancelApiWork,setApiBusy:v=>{busy=v;},setIsGenerating:noop,setIsImageGenerating:noop,setIsAnalyzingImage:noop,setFieldGenerating:noop,setIsExtracting:noop,setTranslatingRow:noop,imageImportRequestRef:{current:0},extractionSessionRef:{current:0},showStatus:noop,pendingImage,setImageResult:value=>{result=value;},setHistory:update=>{history=update(history);}};
  const action=name=>{const start=source.indexOf('  const '+name+' =');const body=source.slice(start,source.indexOf('\n  };',start)+5).replace('const '+name+' =','return');return new Function(...Object.keys(values),body)(...Object.values(values));};
  const start=action('startAiWork'),stop=action('stopAiWork');
  assert.equal(busy,false);const old=start();assert.equal(busy,true);assert.equal(isCurrentApiWork(old),true);stop();assert.equal(busy,false);assert.equal(isCurrentApiWork(old),false);const fresh=start();assert.equal(busy,true);assert.equal(isCurrentApiWork(fresh),true);stop();assert.equal(busy,false);
+ const firstImage={translated:'first candidate',reviewStatus:'unverified'};
+ start();pendingImage.current=firstImage;stop();
+ assert.equal(result,firstImage);assert.deepEqual(history,[firstImage]);assert.equal(pendingImage.current,null);
  assert.match(source, /id="ai-emergency-stop"[^>]*disabled=\{!apiBusy\}/);
 });
 

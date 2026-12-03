@@ -10,6 +10,7 @@ import { isApiKeyRejected, providerResponseError } from './provider-auth.js';
  */
 
 import { getLanguageInfo } from './languages.js';
+import { parseComicReview } from './comic-review.js';
 
 // ── APIキー管理（メモリ限定・localStorage永続化なし） ──
 let currentApiKey = "";
@@ -31,6 +32,39 @@ const IMAGE_MODEL_IDS = [
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite"
 ];
+
+export async function inspectTranslatedPage(images, prompt, onModel) {
+  if (!currentApiKey) throw new Error('API Key が設定されていません。');
+  const fetchForWork = createApiWorkFetch();
+  const parts = images.map(({ mimeType, base64 }) => ({ inlineData: { mimeType, data: base64 } }));
+  parts.push({ text: prompt });
+  for (const model of IMAGE_MODEL_IDS) {
+    try {
+      const response = await fetchForWork(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': currentApiKey },
+          body: JSON.stringify({ contents: [{ parts }], generationConfig: { maxOutputTokens: 8192, responseMimeType: 'application/json' } }),
+          signal: AbortSignal.timeout(60_000),
+        },
+      );
+      const data = await response.json();
+      const providerError = providerResponseError('gemini', response.status, data.error);
+      if (providerError) throw providerError;
+      const candidate = data.candidates?.[0];
+      if (candidate?.finishReason !== 'STOP') throw new Error('Gemini review did not complete');
+      const text = candidate.content?.parts?.filter(part => !part.thought).map(part => part.text ?? '').join('');
+      const review = parseComicReview(text ?? '');
+      onModel?.(data.modelVersion || model);
+      return review;
+    } catch (error) {
+      throwIfApiWorkCancelled(error);
+      if (![403, 404].includes(error.status) || isApiKeyRejected(error)) throw error;
+    }
+  }
+  throw new Error('Gemini review models are unavailable');
+}
 
 // ── 画像生成用モデル（ドロップダウン選択肢 — NBP imagen.js 準拠） ──
 // Interactions APIの画像出力に対応するモデルのみ

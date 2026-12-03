@@ -116,6 +116,25 @@ export async function readTranslatedImage(base64) {
   return dataUrl;
 }
 
+export async function editComicRegion(dataUrl, region, edit) {
+  const canvas = await renderCanvas(dataUrl);
+  const [x1, y1, x2, y2] = region;
+  const x = Math.floor(x1 * canvas.width / 1000);
+  const y = Math.floor(y1 * canvas.height / 1000);
+  const width = Math.ceil(x2 * canvas.width / 1000) - x;
+  const height = Math.ceil(y2 * canvas.height / 1000) - y;
+  const crop = document.createElement('canvas');
+  crop.width = width;
+  crop.height = height;
+  const context = crop.getContext('2d');
+  if (!context) throw new Error(UNREADABLE_IMAGE);
+  context.drawImage(canvas, x, y, width, height, 0, 0, width, height);
+  const { image, model } = await edit(await prepareComicInput(crop.toDataURL(PNG)));
+  const patch = await loadImage(image);
+  canvas.getContext('2d').drawImage(patch, x, y, width, height);
+  return { image: canvas.toDataURL(PNG), model };
+}
+
 export async function downloadComicPng({ translated, fileName, targetLanguage }) {
   const image = readImageDataUrl(translated);
   if (!image.mimeType) throw new Error(UNREADABLE_IMAGE);

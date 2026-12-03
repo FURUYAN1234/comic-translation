@@ -11,8 +11,8 @@
  * - この1ファイルだけが切り替えロジックを持つ
  */
 
-import { extractTranslations, generateTranslatedImage, translateSingleText } from './gemini';
-import { extractTranslationsOAI, generateTranslatedImageOAI, translateSingleTextOAI } from './openai';
+import { extractTranslations, generateTranslatedImage, inspectTranslatedPage, translateSingleText } from './gemini.js';
+import { extractTranslationsOAI, generateTranslatedImageOAI, inspectTranslatedPageOAI, translateSingleTextOAI } from './openai.js';
 
 // --- エンジン状態管理 ---
 // 'gemini' | 'openai'
@@ -71,4 +71,9 @@ export const generateTranslatedImageAI = async (...args) => {
     return generateTranslatedImageOAI(...args);
   }
   return generateTranslatedImage(...args);
+};
+
+export const inspectTranslatedPageAI = (...args) => {
+  const inspect = activeEngine === 'openai' ? inspectTranslatedPageOAI : inspectTranslatedPage;
+  return inspect(...args);
 };

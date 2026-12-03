@@ -13,6 +13,7 @@ import { DEFAULT_OPENAI_MODEL, fallbackModels, chatOptions, completedText, termi
 import { getLanguageInfo } from './languages.js';
 import { getOpenAIImageFallbackChain } from './openai-image-fallback.js';
 import { providerResponseError } from './provider-auth.js';
+import { parseComicReview } from './comic-review.js';
 
 // ── APIキー管理（メモリ限定・localStorage永続化なし） ──
 let currentOpenAIApiKey = "";
@@ -80,8 +81,6 @@ const callChatCompletion = async (modelId, messages, apiKey, timeout = 120000) =
       }),
       signal: controller.signal,
     });
-    clearTimeout(timeoutId);
-
     if (!response.ok) {
       const errorData = await response.json().catch(error => { throwIfApiWorkCancelled(error); return {}; });
       throw providerResponseError('openai', response.status, errorData.error);
@@ -89,15 +88,38 @@ const callChatCompletion = async (modelId, messages, apiKey, timeout = 120000) =
 
     const data = await response.json();
     const text = completedText(data);
-    return { text, model: modelId };
+    return { text, model: data.model || modelId };
 
   } catch (e) {
-      clearTimeout(timeoutId);
     throwIfApiWorkCancelled(e);
-    if (e.name === 'AbortError') throw new Error(`Timeout (${timeout / 1000}s)`, { cause: e });
+    if (controller.signal.aborted || e.name === 'AbortError') throw new Error(`Timeout (${timeout / 1000}s)`, { cause: e });
     throw e;
+  } finally {
+    clearTimeout(timeoutId);
   }
 };
+
+export async function inspectTranslatedPageOAI(images, prompt, onModel) {
+  if (!currentOpenAIApiKey) throw new Error('OpenAI API Key が設定されていません。');
+  const content = images.map(({ mimeType, base64 }) => ({
+    type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}`, detail: 'high' },
+  }));
+  content.push({ type: 'text', text: prompt });
+  for (const model of beginTextRun()) {
+    textModelStatus.attempted.push(model);
+    try {
+      const result = await callChatCompletion(model, [{ role: 'user', content }], currentOpenAIApiKey);
+      const review = parseComicReview(result.text);
+      textModelStatus.adopted = model;
+      onModel?.(result.model);
+      return review;
+    } catch (error) {
+      throwIfApiWorkCancelled(error);
+      if (terminalOpenAIError(error) || ![400, 404].includes(error.status)) throw error;
+    }
+  }
+  throw new Error('OpenAI review models are unavailable');
+}
 
 // ══════════════════════════════════════════════
 // STEP 1: テキスト抽出+翻訳（GPT-4.1 Vision）

@@ -1,12 +1,12 @@
 # AI Comic Translation Tool / AI漫画翻訳ツール
 
-[Release notes / 更新内容](docs/releases/v2.1.2.md)
+[Release notes / 更新内容](docs/releases/v2.2.0.md)
 
 [Technical paper (English)](https://docs.google.com/document/d/1JaLNsuSGZ_79uV8m5I1LYRSAeqcue9p7YbkHmD8N_pU/edit) · [技術論文（日本語）](https://docs.google.com/document/d/1l6cn7ssZZkKnrz8LjKiH_RQOpjGd0XCvWzXOCoqQ8u0/edit)
 
 OpenAI text extraction and translation now offers **GPT-6.2 Sol** and **GPT-6.2 Astra**. The initial selection is **GPT-6 Luna**. / OpenAIによる台詞の抽出・翻訳に **GPT-6.2 Sol** と **GPT-6.2 Astra** を追加しました。初期選択は **GPT-6 Luna** です。
 
-Standard input / output per million tokens: GPT-6 Luna $0.10 / $0.50, GPT-6.2 Sol $2 / $10, GPT-6.2 Astra $8 / $40 (November 18, 2026). / 100万トークン当たりの通常入力／出力単価はGPT-6 Luna $0.10／$0.50、GPT-6.2 Sol $2／$10、GPT-6.2 Astra $8／$40です（2026年11月18日確認）。
+Standard input / output per million tokens: GPT-6 Luna $0.10 / $0.50, GPT-6.2 Sol $2 / $10, GPT-6.2 Astra $8 / $40 (verified December 4, 2026). / 100万トークン当たりの通常入力／出力単価はGPT-6 Luna $0.10／$0.50、GPT-6.2 Sol $2／$10、GPT-6.2 Astra $8／$40です（2026年12月4日確認）。[OpenAI official pricing / OpenAI公式料金](https://developers.openai.com/api/docs/pricing)
 
 **Gemini model route / Geminiモデル候補**: `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`. Explicit stable IDs avoid the December 1, 2026 redirects; image-generation models keep their dedicated routes. / 2026年12月1日の旧モデル自動転送に依存しないよう、現行GAモデルを明示します。画像生成は専用のモデル経路を使います。
 
@@ -59,7 +59,7 @@ OpenAI fallback: `gpt-6.2-astra` → `gpt-6-astra` → `gpt-6.2-sol` → `gpt-6.
 
 ## 🚀 Overview / 概要
 
-This tool automates the process of translating manga pages into 10 languages (English, Japanese, Chinese, Korean, French, Spanish, etc.) using a two-stage AI pipeline. / 漫画のページをAIの2段階パイプラインで10言語（英語、日本語、中国語、韓国語、フランス語、スペイン語など）に翻訳するツールです。
+This tool translates manga pages into 10 languages (English, Japanese, Chinese, Korean, French, Spanish, etc.). It extracts and translates the text, places the translated lettering on the page, then checks the product against the original by default. / 漫画のページを10言語（英語、日本語、中国語、韓国語、フランス語、スペイン語など）に翻訳します。原画から文字を読み取って翻訳し、ページに配置します。画像生成の後は既定で、元のページとの照合に進みます。
 
 ### Translation Pipeline / 翻訳パイプライン
 
@@ -67,16 +67,19 @@ This tool automates the process of translating manga pages into 10 languages (En
 
 2. **Image Regeneration / 画像再生成**: The original image is automatically flipped if required by the target reading order, and the image model regenerates the page with translated text naturally integrated into the artwork. / 翻訳元・翻訳先の読み順に合わせて画像を必要に応じて自動で左右反転し、画像モデルが翻訳テキストを元のアートワークに自然に統合したページを再生成します。
 
+3. **Auto review & repair / 自動査読・修正**. The app checks the source page, translation list and result for omitted or misplaced text, mistranslation, unreadable lettering, and changes to the artwork or panel order. When it finds a confirmed problem, it attempts one repair. Localized lettering edits can use a crop. The app checks the whole page again and keeps the first result when the repair does not pass. / 原画・訳文・翻訳画像を照合し、訳し漏れ、誤訳、誤植、吹き出しの取り違え、コマや絵の変化を確認します。具体的な問題が見つかると修正を1回試します。文字の位置を特定できれば周辺だけを編集し、ページ全体を再検証します。修正版が合格しなければ初回画像を保持します。
+
 ## Current Release Line / 現行仕様
 
-Version **v2.1.2** uses a two-stage translation workflow. OpenAI image editing uses GPT Image 2.6 Sunburst; failures retain their cause without switching to GPT Image 2.0. / **v2.1.2** は2段階で翻訳します。OpenAI画像編集はGPT Image 2.6 Sunburstを使用し、失敗時は原因を表示して停止します。GPT Image 2.0への自動切替は行いません。
+Version **v2.2.0** enables automatic review and repair by default. OpenAI image editing uses GPT Image 2.6 Sunburst. Failures report their cause, with no automatic switch to GPT Image 2.0. / **v2.2.0** は自動査読・修正が既定で有効です。OpenAI画像編集はGPT Image 2.6 Sunburstを使用し、失敗時は原因を表示して停止します。GPT Image 2.0への自動切替は行いません。
 
 * **Gemini image generation / Gemini画像生成**: The active Gemini image path is `gemini-nano-banana-2.1` only. Legacy preview and old 2.5 image options have been removed from the user-facing image generation path. / Gemini画像生成の現行経路は `gemini-nano-banana-2.1` のみです。旧プレビュー系や古い2.5画像オプションは、ユーザー向けの画像生成経路から外しています。
 * **OpenAI image generation / OpenAI画像生成**: `gpt-image-2.6-sunburst`, xhigh quality, PNG output through the edit API, with a 600-second limit and no automatic image-model fallback. / `gpt-image-2.6-sunburst` のxhigh品質・PNG出力を編集APIで使用します。上限は600秒で、画像モデルは自動切替しません。
 * **API key verification / APIキー確認**: Start checks the key with the provider’s model list. If listing is restricted, the app shows an unverified status and leaves extraction and generation available. Use the persistent Change API key button or the retry action in an authentication error. You can return to your page without applying a change. After applying a key, re-extract explicitly when needed. / 起動時にモデル一覧でキーを確認します。一覧の権限がない場合はキー未確認と表示し、抽出・生成へ進めます。キーは画面上部の「APIキーを変更」またはエラー欄から変更できます。原稿・訳文・設定・生成結果は保持されます。「原稿に戻る」で変更を取り消せます。変更後は必要に応じて「テキスト再抽出」を押します。
 * **Image downloads / 画像のダウンロード**: The download button saves a PNG. It converts JPEG and WebP results on the device and preserves PNG results byte for byte. The filename uses the selected result’s source name and target language. / ダウンロードボタンはPNGを保存します。JPEG・WebPの結果は端末内でPNGに変換し、PNGの結果はそのまま保存します。ファイル名には選んだ結果の元ファイル名と翻訳先言語を使います。
 * **Security boundary / セキュリティ境界**: API keys remain memory-only. The app does not write provider keys to localStorage, source files, or generated artifacts. / APIキーはメモリ限定です。localStorage、ソースファイル、生成物にはプロバイダーキーを書き込みません。
-* **Iteration model / 反復修正モデル**: When the user regenerates, the translated image can be used as the next base image, so corrections are layered through explicit user instructions rather than hidden automatic rewriting. / 再生成時は翻訳済み画像を次のベースにできるため、隠れた自動改変ではなく、ユーザーが明示した修正指示を重ねる形で反復改善します。
+* **Manual refinement / 手動修正**. You can still use the translated image as the base for edits you specify. The automatic review preserves translations you have edited manually, including intentionally erased text. / 利用者自身の指示で、翻訳済み画像をベースに修正を重ねられます。自動査読でも、手入力した訳文や意図的に消した文字はその指定を尊重します。
+* **Review settings and charges / 査読設定と料金**. Uncheck **Auto review & repair** above the generation button to skip the check. When enabled, the selected provider charges for review requests according to its image analysis pricing. A repair adds one image edit and a recheck. / 生成ボタンの上で「自動査読・修正」を外すと査読を省略できます。有効時は選択した事業者の画像解析料金がかかり、修正が必要な場合は画像編集1回と再検証が加わります。 [Gemini API pricing / Gemini公式料金](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)
 
 ---
 

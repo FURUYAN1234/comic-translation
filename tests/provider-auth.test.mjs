@@ -4,7 +4,8 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { beginApiWork, isApiWorkCancelled, isCurrentApiWork } from '../src/lib/api-work.js';
 import { prepareComicInput, readTranslatedImage } from '../src/lib/comic-image.js';
-import { extractTranslations, generateTranslatedImage, setApiKey } from '../src/lib/gemini.js';
+import { extractTranslations, generateTranslatedImage, inspectTranslatedPage, setApiKey } from '../src/lib/gemini.js';
+import { comicReviewPrompt, reviewAndRepairComic } from '../src/lib/comic-review.js';
 import { getLanguageInfo } from '../src/lib/languages.js';
 import { checkProviderKey, isApiKeyRejected } from '../src/lib/provider-auth.js';
 
@@ -88,9 +89,11 @@ test('the app waits for key verification, preserves a portrait page on rejection
     sourceLanguage: 'ja', targetLanguage: 'en', flipEnabled: false, textModel: 'gpt-6-luna',
     engineMode: 'gemini', selectedModel: model, isGenerating: false, imageResult: null, translatedImage: null,
     translations: [], instructionRules: [], customPrompt: '', extractionSessionRef: { current: 0 },
+    autoReview: true, pendingImage: { current: null }, setGenerationPhase() {},
     startAiWork: beginApiWork, isCurrentApiWork, isApiWorkCancelled, checkProviderKey, isApiKeyRejected,
     getLanguageInfo, prepareComicInput, readTranslatedImage,
     extractTranslationsAI: extractTranslations, generateTranslatedImageAI: generateTranslatedImage,
+    inspectTranslatedPageAI: inspectTranslatedPage, comicReviewPrompt, reviewAndRepairComic,
     setApiKey, setOpenAIApiKey() {}, setActiveEngine() {}, setApiBusy() {}, setIsExtracting() {},
     setIsGenerating() {}, setShowBuilder() {}, setPanelLayout() {},
     setTranslations(value) { state.translations = value; },
@@ -133,7 +136,13 @@ test('the app waits for key verification, preserves a portrait page on rejection
     if (runtimeKeyRejects) return invalidGemini();
     const request = JSON.parse(options.body);
     if (url.endsWith(':generateContent')) {
-      assert.deepEqual(request.contents[0].parts[0].inlineData, { mimeType: 'image/png', data: portrait });
+      const parts = request.contents[0].parts;
+      assert.deepEqual(parts[0].inlineData, { mimeType: 'image/png', data: portrait });
+      if (parts[1].inlineData) {
+        assert.deepEqual(parts[1].inlineData, parts[0].inlineData);
+        assert.match(parts[2].text, /Independently proofread/);
+        return Response.json({ modelVersion: 'gemini-3.8-flash', candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"verdict":"pass","issues":[]}' }] } }] });
+      }
       return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
         layout: { type: '4koma', panels: ['1コマ目', '2コマ目', '3コマ目', '4コマ目'] },
         detectedLanguage: 'ja',
@@ -212,6 +221,8 @@ test('the app waits for key verification, preserves a portrait page on rejection
   const generated = await invoke('handleGenerate', state);
   assert.equal(generated.model, model);
   assert.equal(generated.imageData, original);
+  assert.equal(generated.reviewStatus, 'passed');
+  assert.equal(state.imageResult.reviewModel, 'gemini-3.8-flash');
   assert.equal(state.imageResult.fileName, state.originalFileName);
   assert.deepEqual(pageSettings(), initial);
 });

@@ -4,7 +4,8 @@ import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react'
 import { connectFuruMcp, mcpAppError } from './mcp-connection.js';
 import './App.css';
 import { checkProviderKey, isApiKeyRejected } from './lib/provider-auth.js';
-import { downloadComicPng, prepareComicInput, readTranslatedImage } from './lib/comic-image.js';
+import { downloadComicPng, editComicRegion, prepareComicInput, readTranslatedImage } from './lib/comic-image.js';
+import { comicReviewPrompt, reviewAndRepairComic } from './lib/comic-review.js';
 import { setApiKey, IMAGE_MODEL_OPTIONS } from './lib/gemini';
 import { setOpenAIApiKey, setOpenAITextModel, getOpenAITextModelStatus } from './lib/openai';
 import { OPENAI_MODEL_OPTIONS, OPENAI_MODEL_PRICE_SNAPSHOT_DATE, DEFAULT_OPENAI_MODEL, fallbackModels } from './lib/openai-chat-contract.js';
@@ -12,7 +13,8 @@ import {
   setActiveEngine,
   extractTranslationsAI,
   translateSingleTextAI,
-  generateTranslatedImageAI
+  generateTranslatedImageAI,
+  inspectTranslatedPageAI,
 } from './lib/ai-provider';
 import { LANGUAGES, getDefaultFlip, getLanguageInfo, getLanguageLabel, getSourceLanguageOptions, getTargetLanguageOptions } from './lib/languages';
 
@@ -23,7 +25,7 @@ function ManualLinks() {
   </nav>;
 }
 
-const SYSTEM_VERSION = "2.1.2";
+const SYSTEM_VERSION = "2.2.0";
 const APP_NAME = "AI漫画翻訳ツール";
 
 const App = () => {
@@ -85,6 +87,12 @@ const App = () => {
   };
   const stopAiWork = () => {
     cancelApiWork();
+    if (pendingImage.current) {
+      const entry = pendingImage.current;
+      pendingImage.current = null;
+      setImageResult(entry);
+      setHistory(prev => [entry, ...prev]);
+    }
     setIsExtracting(false); setIsGenerating(false); setTranslatingRow(null);
     setApiBusy(false);
     extractionSessionRef.current += 1;
@@ -107,6 +115,9 @@ const App = () => {
 
   // 出力
   const [imageResult, setImageResult] = useState(null);
+  const pendingImage = useRef(null);
+  const [autoReview, setAutoReview] = useState(true);
+  const [generationPhase, setGenerationPhase] = useState('');
   const translatedImage = imageResult?.translated ?? null;
   const usedModel = imageResult?.model ?? '';
   const [isGenerating, setIsGenerating] = useState(false);
@@ -331,6 +342,7 @@ Output the final translated image only. No explanations needed.`;
 
   // ── 画像読み込み（D&D時は自動抽出） ──
   const loadImage = (file) => {
+    if (isGenerating) return;
     if (!file || !file.type.startsWith('image/')) {
       setErrorMessage('画像ファイルを選択してください。 / Please select an image file.'); return;
     }
@@ -468,10 +480,10 @@ Output the final translated image only. No explanations needed.`;
     });
   };
 
-  const updateTranslation = (index, value) => {
+  const updateTranslation = (index, value, reviewLocked = true) => {
     setTranslations(prev => {
       const copy = [...prev];
-      copy[index] = { ...copy[index], translated: value };
+      copy[index] = { ...copy[index], translated: value, reviewLocked };
       return copy;
     });
   };
@@ -487,7 +499,7 @@ Output the final translated image only. No explanations needed.`;
       const translated = await translateSingleTextAI(item.original, targetLanguage, sourceLanguage);
       if (!isCurrentApiWork(run)) return;
       if (engineMode === 'openai') setTextModelStatus(getOpenAITextModelStatus());
-      updateTranslation(index, translated);
+      updateTranslation(index, translated, false);
       showStatus(`✅ テキスト #${index + 1} → ${langInfo.nativeName} 翻訳完了 / Translation complete`, true);
     } catch (err) {
       if (!isCurrentApiWork(run) || isApiWorkCancelled(err)) return;
@@ -553,6 +565,7 @@ Output the final translated image only. No explanations needed.`;
     if (!originalImage || isGenerating || needsApiKey || isApiSettingsOpen) return;
     const run = startAiWork();
     setIsGenerating(true);
+    setGenerationPhase('画像生成中… / Generating…');
     setErrorMessage('');
     
     // UIを自動で閉じる
@@ -575,23 +588,81 @@ Output the final translated image only. No explanations needed.`;
       const input = await prepareComicInput(isRefinement ? translatedImage : originalImage, !isRefinement && flipEnabled);
       if (!isCurrentApiWork(run)) return;
       showStatus(`🌐 ${langInfo.nativeName}画像を${isRefinement ? '修正' : '生成'}中...`);
-      const result = await generateTranslatedImageAI(
-        input.base64, translations, selectedModel, (s) => { if (isCurrentApiWork(run)) showStatus(s); }, instructionRules, customPrompt, targetLanguage, sourceLanguage, isRefinement, input.mimeType
-      );
+      const render = async (image, rows, rules, prompt, refine, model) => {
+        const result = await generateTranslatedImageAI(
+          image.base64, rows, model, (s) => { if (isCurrentApiWork(run)) showStatus(s); },
+          rules, prompt, targetLanguage, sourceLanguage, refine, image.mimeType,
+        );
+        return { image: await readTranslatedImage(result.base64Img), model: result.usedModel };
+      };
+      const initial = await render(input, translations, instructionRules, customPrompt, isRefinement, selectedModel);
       if (!isCurrentApiWork(run)) return;
-      const imgSrc = await readTranslatedImage(result.base64Img);
-      if (!isCurrentApiWork(run)) return;
-      const entry = {
-        translated: imgSrc,
-        model: result.usedModel,
+      const initialEntry = {
+        translated: initial.image,
+        model: initial.model,
         fileName: isRefinement ? imageResult.fileName || originalFileName : originalFileName,
         targetLanguage,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       };
-      setConnectionStatus('verified');
+      let entry = initialEntry;
+      let reviewStatus = isRefinement ? undefined : 'disabled';
+      let reviewError;
+      if (!isRefinement && autoReview) {
+        pendingImage.current = { ...initialEntry, reviewStatus: 'unverified' };
+        let source = flipEnabled ? null : input;
+        let reviewModel;
+        const review = await reviewAndRepairComic({
+          initial, rows: translations, signal: run.signal,
+          onPhase(phase) {
+            const label = {
+              review: '原画と照合・査読中… / Proofreading…',
+              repair: '指摘箇所を修正中… / Repairing issues…',
+              recheck: '修正結果を再検証中… / Verifying repair…',
+            }[phase];
+            setGenerationPhase(label);
+            showStatus(label);
+          },
+          async inspect(candidate, rows, previous, priorIssues) {
+            source ??= await prepareComicInput(originalImage);
+            const images = [source, await prepareComicInput(candidate.image)];
+            if (previous) images.push(await prepareComicInput(previous.image));
+            if (!isCurrentApiWork(run)) return;
+            return inspectTranslatedPageAI(images, comicReviewPrompt({
+              rows, sourceLanguage, targetLanguage, flip: flipEnabled, comparing: Boolean(previous), priorIssues,
+              userInstructions: [...instructionRules, customPrompt].filter(Boolean),
+            }), model => { reviewModel = model; });
+          },
+          async repair(plan) {
+            if (plan.region) {
+              return editComicRegion(initial.image, plan.region, crop => {
+                if (!isCurrentApiWork(run)) return;
+                const scope = 'This input is a close-up of the target area. Preserve the crop composition, keep its edges fixed, and change only the specified lettering.';
+                return render(crop, [], [scope, ...plan.instructions], '', true, selectedModel);
+              });
+            }
+            const base = plan.fromOriginal ? input : await prepareComicInput(initial.image);
+            if (!isCurrentApiWork(run)) return;
+            const rules = plan.fromOriginal ? [...instructionRules, ...plan.instructions] : plan.instructions;
+            return render(base, plan.rows, rules, plan.fromOriginal ? customPrompt : '', !plan.fromOriginal, selectedModel);
+          },
+        });
+        if (!isCurrentApiWork(run)) return;
+        pendingImage.current = null;
+        if (engineMode === 'openai') setTextModelStatus(getOpenAITextModelStatus());
+        reviewStatus = review.status;
+        reviewError = review.error;
+        entry = { ...initialEntry, translated: review.candidate.image, model: review.candidate.model,
+          reviewStatus, reviewModel, reviewIssues: review.issues, remainingReviewIssues: review.remainingIssues };
+        if (reviewStatus === 'repaired') setTranslations(review.rows);
+      } else if (reviewStatus) {
+        entry = { ...initialEntry, reviewStatus };
+      }
+      if (isApiKeyRejected(reviewError)) reportApiError(reviewError);
+      else setConnectionStatus('verified');
       setImageResult(entry);
-      setHistory(prev => [entry, ...prev]);
-      showStatus(`✅ ${langInfo.nativeName}${isRefinement ? '修正' : '翻訳'}完了 (${result.usedModel})`, true);
+      setHistory(prev => reviewStatus === 'repaired'
+        ? [entry, { ...initialEntry, reviewStatus: 'unresolved' }, ...prev] : [entry, ...prev]);
+      showStatus(`✅ ${langInfo.nativeName}${isRefinement ? '修正' : '翻訳'}画像を取得 (${entry.model})`, true);
       // 修正モード成功後: ビルダーを自動リセット（次の修正は白紙から）
       if (isRefinement) {
         setInstructionRules([]);
@@ -600,7 +671,7 @@ Output the final translated image only. No explanations needed.`;
         setCustomPrompt('');
         setShowBuilder(false);
       }
-      return { imageData: imgSrc, model: result.usedModel || '' };
+      return { imageData: entry.translated, model: entry.model || '', ...(reviewStatus && { reviewStatus }) };
     } catch (err) {
       if (!isCurrentApiWork(run) || isApiWorkCancelled(err)) return;
       if (engineMode === 'openai') setTextModelStatus(getOpenAITextModelStatus());
@@ -608,7 +679,7 @@ Output the final translated image only. No explanations needed.`;
       showStatus('', false);
       if (forMcp) throw err;
     } finally {
-      if (isCurrentApiWork(run)) { setIsGenerating(false); setApiBusy(false); }
+      if (isCurrentApiWork(run)) { pendingImage.current = null; setIsGenerating(false); setApiBusy(false); }
     }
   };
 
@@ -662,7 +733,8 @@ Output the final translated image only. No explanations needed.`;
   };
 
   const isWorking = apiBusy || isExtracting || isGenerating || translatingRow !== null;
-  const canGenerate = originalImage && !isWorking && !needsApiKey && !isApiSettingsOpen && translations.length > 0;
+  const canGenerate = originalImage && !isWorking && !needsApiKey && !isApiSettingsOpen
+    && (translations.length > 0 || (autoReview && panelLayout));
   useEffect(() => {
     mcpActions.current = {
       readiness: () => isUnlocked && !needsApiKey && !isApiSettingsOpen,
@@ -944,14 +1016,14 @@ Output the final translated image only. No explanations needed.`;
             <div className={`drop-zone ${isDragging ? 'dragging' : ''} ${originalImage ? 'has-image' : ''}`}
               title="クリックまたはドラッグ＆ドロップで画像を変更"
               onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}>
+              onClick={() => { if (!isGenerating) fileInputRef.current?.click(); }}>
               <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileSelect} />
               {originalImage ? (
                 <div className="preview-wrap">
                   <img src={originalImage} alt="元画像" className="preview-img" />
                   <div className="preview-actions">
-                    <button className="btn-sm" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>🔄 変更 / Change</button>
-                    <button className="btn-sm btn-sm-danger" onClick={(e) => { e.stopPropagation(); handleImageReset(); }}>🗑️ リセット / Reset</button>
+                    <button className="btn-sm" disabled={isGenerating} onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>🔄 変更 / Change</button>
+                    <button className="btn-sm btn-sm-danger" disabled={isGenerating} onClick={(e) => { e.stopPropagation(); handleImageReset(); }}>🗑️ リセット / Reset</button>
                   </div>
                   <div className="preview-filename">{originalFileName}</div>
                 </div>
@@ -966,7 +1038,7 @@ Output the final translated image only. No explanations needed.`;
 
             {/* テキスト抽出ボタン（画像の下、テキスト欄の上） */}
             {originalImage && (
-              <button className="btn-extract" onClick={() => runExtraction()} disabled={isExtracting || needsApiKey}>
+              <button className="btn-extract" onClick={() => runExtraction()} disabled={isWorking || needsApiKey}>
                 {isExtracting
                   ? <><span className="animate-spin">◉</span> テキスト解析中... / Extracting...</>
                   : <>📖 テキスト再抽出 / Re-extract Text</>
@@ -993,17 +1065,17 @@ Output the final translated image only. No explanations needed.`;
                     <div key={i} className="text-row">
                       <span className="text-type" title={t.type}>{typeIcon(t.type)}</span>
                       {t.panel && <span className="panel-badge" title={`所属 / Panel: ${t.panel}`}>{getBilingualPanelLabel(t.panel)}</span>}
-                      <textarea value={t.original}
+                      <textarea value={t.original} readOnly={isWorking}
                         onChange={(e) => updateOriginalText(i, e.target.value)}
                         className="text-input text-orig" rows={2} />
                       <div className="text-row-actions">
-                        <button className="btn-retrans" onClick={() => handleSingleTranslate(i)} disabled={translatingRow === i || needsApiKey} title="この行だけ再翻訳 / Retranslate this line">
+                        <button className="btn-retrans" onClick={() => handleSingleTranslate(i)} disabled={isWorking || needsApiKey} title="この行だけ再翻訳 / Retranslate this line">
                           {translatingRow === i ? <span className="animate-spin" style={{fontSize: '9px'}}>◉</span> : '🔄'}
                         </button>
-                        <button className="btn-clear" onClick={() => updateTranslation(i, '')} disabled={translatingRow === i} title={`${getLanguageInfo(targetLanguage).nativeName}訳を消去 / Clear translation`}>🧹</button>
+                        <button className="btn-clear" onClick={() => updateTranslation(i, '')} disabled={isWorking} title={`${getLanguageInfo(targetLanguage).nativeName}訳を消去 / Clear translation`}>🧹</button>
                       </div>
                       <span className="text-arrow">→</span>
-                      <textarea value={t.translated}
+                      <textarea value={t.translated} readOnly={isWorking}
                         onChange={(e) => updateTranslation(i, e.target.value)}
                         className="text-input text-trans" rows={2} />
                     </div>
@@ -1046,9 +1118,13 @@ Output the final translated image only. No explanations needed.`;
                 })()}
               </span>
             </div>
+            <label className="flip-toggle auto-review-toggle">
+              <input type="checkbox" checked={autoReview} onChange={event => setAutoReview(event.target.checked)} disabled={isWorking} />
+              <span>自動査読・修正 / Auto review &amp; repair</span>
+            </label>
             <button className="btn-generate" onClick={() => handleGenerate(true)} disabled={!canGenerate}>
               {isGenerating
-                ? <><span className="animate-spin">◉</span> 画像生成中... / Generating... {engineMode === 'openai' ? '(2〜5分)' : ''}</>
+                ? <><span className="animate-spin">◉</span> {generationPhase}</>
                 : <>{translatedImage
                     ? `🌐 原画(左)から${flipEnabled ? '反転(Flip) + ' : ''}${getLanguageInfo(targetLanguage).nativeName}再生成 / Regenerate ${flipEnabled ? 'Flipped ' : ''}${getLanguageInfo(targetLanguage).name} from Original(Left)${engineMode === 'openai' ? ' (2〜5分)' : ''}`
                     : `🌐 ${flipEnabled ? '反転(Flip) + ' : ''}${getLanguageInfo(targetLanguage).nativeName} 画像生成 / Generate ${flipEnabled ? 'Flipped ' : ''}${getLanguageInfo(targetLanguage).name} Image${engineMode === 'openai' ? ' (2〜5分)' : ''}`
@@ -1062,6 +1138,23 @@ Output the final translated image only. No explanations needed.`;
                 <span className="result-label">🎯 翻訳結果 / Result</span>
                 {usedModel && <span className="result-model"><span className="dot-ok">●</span> {usedModel}</span>}
               </div>
+              {imageResult?.reviewStatus && <div className="comic-review-status" role="status">
+                {{
+                  passed: '査読合格 / Review passed',
+                  repaired: '自動修正・再検証済み / Repair verified',
+                  unresolved: '指摘あり・初回画像を保持 / Issues found. Initial image kept.',
+                  unverified: '査読未確認・初回画像を保持 / Review incomplete. Initial image kept.',
+                  disabled: '自動査読オフ / Auto review off',
+                }[imageResult.reviewStatus]}
+                {imageResult.reviewModel && ` (${imageResult.reviewModel})`}
+                {imageResult.reviewIssues?.length > 0 && <ul>
+                  {imageResult.reviewIssues.map(({ location, evidence }, index) => <li key={index}>{location} — {evidence}</li>)}
+                </ul>}
+                {imageResult.remainingReviewIssues?.length > 0 && <details>
+                  <summary>修正案の再検証結果 / Repair recheck</summary>
+                  <ul>{imageResult.remainingReviewIssues.map(({ location, evidence }, index) => <li key={index}>{location} — {evidence}</li>)}</ul>
+                </details>}
+              </div>}
               <div className="result-img-box">
                 {translatedImage ? (
                   <div className={`img-wrapper ${isGenerating ? 'is-generating' : ''}`}>
