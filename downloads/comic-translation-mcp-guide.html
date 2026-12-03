@@ -6,5 +6,13 @@
 <li>CodexのMCP設定に、絶対パスでこのアプリの <code>Launch-Codex-MCP.mjs</code> を登録します。起動コマンドは <code>node</code> です。</li>
 <li>Codexが返す一時URLで、<code>127.0.0.1:45936</code> の対象アプリを開きます。キーは通常のAPI入力欄に入力します。</li>
 <li>通常画面で原画と言語を選びます。先に抽出結果を確認し、原画からの生成か既存候補の修正を選びます。 MCPの操作名は <code>comictranslate_process_page</code> です。ジョブ結果を確認してから次へ進みます。</li></ol>
+<h2>自動査読の結果（v2.2.0）</h2>
+<p>原画から生成する <code>render_original</code> は通常画面の「自動査読・修正」の設定を使います。画像を受け取ったら <code>reviewStatus</code> を確認します。</p>
+<ul><li><code>passed</code> は初回の査読合格です。</li>
+<li><code>repaired</code> は自動修正の後、再検証済みの画像です。</li>
+<li><code>unresolved</code> は指摘が残ったため、初回画像を保持した結果です。</li>
+<li><code>unverified</code> は査読を確認できず、初回画像を保持した結果です。</li>
+<li><code>disabled</code> は通常画面で自動査読が無効です。</li></ul>
+<p>既存の翻訳画像を明示的に手動修正する <code>refine</code> は、指定した修正を行います。</p>
 <p><a href="./comic-translation-mcp-skill.zip" download>制作スキルを取得</a></p>
 </main></body></html>
