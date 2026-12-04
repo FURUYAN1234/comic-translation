@@ -81,6 +81,16 @@ Version **v2.2.0** enables automatic review and repair by default. OpenAI image 
 * **Manual refinement / 手動修正**. You can still use the translated image as the base for edits you specify. The automatic review preserves translations you have edited manually, including intentionally erased text. / 利用者自身の指示で、翻訳済み画像をベースに修正を重ねられます。自動査読でも、手入力した訳文や意図的に消した文字はその指定を尊重します。
 * **Review settings and charges / 査読設定と料金**. Uncheck **Auto review & repair** above the generation button to skip the check. When enabled, the selected provider charges for review requests according to its image analysis pricing. A repair adds one image edit and a recheck. / 生成ボタンの上で「自動査読・修正」を外すと査読を省略できます。有効時は選択した事業者の画像解析料金がかかり、修正が必要な場合は画像編集1回と再検証が加わります。 [Gemini API pricing / Gemini公式料金](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)
 
+### Live translation comparison / 実APIでの翻訳比較
+
+| 1. Original Japanese page / 日本語原稿 | 2. OpenAI / 初回査読で合格 | 3. Gemini / 部分補正後に再査読合格 |
+| --- | --- | --- |
+| [![Japanese source page / 日本語原稿「おすすめ欄は耳元だらけ」](docs/assets/translation-comparison/original-ja.png)](docs/assets/translation-comparison/original-ja.png) | [![OpenAI English translation / OpenAIの英訳](docs/assets/translation-comparison/openai-en.png)](docs/assets/translation-comparison/openai-en.png) | [![Gemini English translation after regional repair / Geminiの部分補正後の英訳](docs/assets/translation-comparison/gemini-en.png)](docs/assets/translation-comparison/gemini-en.png) |
+
+Both English outputs use horizontal mirroring for left-to-right panel order. In the center panel, OpenAI translates 「私は静かに食べてるもん。」 as “I'M EATING QUIETLY, YOU KNOW.” and Gemini gives “I'M JUST EATING QUIETLY.” OpenAI adds a conversational insistence at the end. Gemini emphasizes “just.” / 英訳は両方とも左右反転し、コマを左から読めるようにしました。中央の「私は静かに食べてるもん。」に、OpenAIは語尾の “YOU KNOW” で念押しを加え、Geminiは “JUST” で「ただ静かに食べているだけ」と表現しました。
+
+OpenAI passed its first review. Gemini's first image omitted “ASMR” from the phone-screen label 「囁きASMR」. One local repair produced “Whispering ASMR” and passed the full-page recheck. Pixels outside the edited region matched the initial Gemini image. Open any image to view the full-size PNG. / OpenAI版は初回査読で合格しました。Gemini版は初回画像のスマホ画面にあった「囁きASMR」から “ASMR” が抜けており、部分補正の1回で “Whispering ASMR” になって再査読に合格しました。補正範囲の外はGemini版の初回画像と画素が一致しました。画像を開くと原寸のPNGを確認できます。
+
 ---
 
 ## 🏗️ Unique Architecture Highlights / 固有アーキテクチャの要点
@@ -198,51 +208,14 @@ The app limits script execution and API connections with Content Security Policy
 
 This app is one component in a broader AI-assisted manga and story production workflow. / このアプリは、AIを活用した漫画・物語制作ワークフローの一部です。
 
-### Ecosystem Components / 構成システム
-
-#### 1. Super FURU AI 4-koma System / Super FURU AI 4コマシステム
-A system specialized in creating 4-panel manga with AI. / AIを活用した4コマ漫画制作に特化したシステムです。
-- [Explanation / 解説](https://note.com/happy_duck780/n/ndf063558c1f5)
-- [Demo / デモ](https://furuyan1234.github.io/nano-banana-pro/)
-- [Code / コード](https://github.com/FURUYAN1234/nano-banana-pro)
-
-#### 2. AI Story Maker
-A tool for generating creative stories and plots using AI. / AIを用いてクリエイティブなストーリーやプロットを生成するツールです。
-- [Explanation / 解説](https://note.com/happy_duck780/n/nd3d972922868)
-- [Demo / デモ](https://furuyan1234.github.io/story-maker/)
-- [Code / コード](https://github.com/FURUYAN1234/story-maker)
-
-#### 3. AI Character Sheet Maker / AIキャラクターシートメーカー
-An assistant for designing detailed character sheets and settings. / 詳細なキャラクターシートや設定をデザインするための支援ツールです。
-- [Explanation / 解説](https://note.com/happy_duck780/n/neccbebd7d957)
-- [Demo / デモ](https://furuyan1234.github.io/character-sheet-maker/)
-- [Code / コード](https://github.com/FURUYAN1234/character-sheet-maker)
-
-#### 4. AI Comic Translation Tool / AI漫画翻訳ツール
-A tool for translating manga into 10 languages using AI. / AIを使って漫画を10言語に翻訳するツールです。
-- [Explanation / 解説](https://note.com/happy_duck780/n/ne462dfc55ec8)
-- [Demo / デモ](https://furuyan1234.github.io/comic-translation/)
-- [Code / コード](https://github.com/FURUYAN1234/comic-translation)
-
-#### 5. 360° AI Panorama Generator / 360度AIパノラマ生成ツール
-A tool that generates seamless 360-degree spatial backgrounds to provide background assets for manga and video. / シームレスな360度空間の背景を生成し、漫画や動画の背景素材として提供するツールです。
-- [Explanation / 解説](https://note.com/happy_duck780/n/nb53b121fef88)
-- [Demo / デモ](https://furuyan1234.github.io/panoforge/)
-- [Code / コード](https://github.com/FURUYAN1234/panoforge)
-
-#### 6. AI Voice Comic Maker / AI音声コミックメーカー
-A tool to automatically convert static 4-koma manga into fully voiced animated videos. / 静止画の4コマ漫画をフルボイスの動画に自動変換するツールです。
-- [Explanation / 解説](https://note.com/happy_duck780/n/ndc6533c1512f)
-- [Code / コード](https://github.com/FURUYAN1234/ai-voice-comic-maker)
-
-| **Tool / ツール** | **Role / 役割** | **Repository / リポジトリ** |
+| **Tool / ツール** | **Role / 役割** | **Links / リンク** |
 | --- | --- | --- |
-| Super FURU AI 4-koma System / Super FURU AI 4コマシステム | AI 4-panel manga generation / AI 4コマ漫画生成 | [nano-banana-pro](https://github.com/FURUYAN1234/nano-banana-pro) |
-| Story Maker | Story and plot generation / 物語・プロット生成 | [story-maker](https://github.com/FURUYAN1234/story-maker) |
-| AI Character Sheet Maker / AIキャラクターシートメーカー | Character reference generation / キャラクター資料生成 | [character-sheet-maker](https://github.com/FURUYAN1234/character-sheet-maker) |
-| AI Comic Translation Tool / AI漫画翻訳ツール | Manga translation and regeneration / 漫画翻訳・再生成 | [comic-translation](https://github.com/FURUYAN1234/comic-translation) |
-| 360° AI Panorama Generator / 360度AIパノラマ生成ツール | 360-degree background generation / 360度背景生成 | [panoforge](https://github.com/FURUYAN1234/panoforge) |
-| AI Voice Comic Maker / AI音声コミックメーカー | Voice comic video generation / フルボイス動画化 | [ai-voice-comic-maker](https://github.com/FURUYAN1234/ai-voice-comic-maker) |
+| Super FURU AI 4-koma System / Super FURU AI 4コマシステム | AI 4-panel manga generation / AI 4コマ漫画生成 | [GitHub](https://github.com/FURUYAN1234/nano-banana-pro) · [Web app / 公開アプリ](https://furuyan1234.github.io/nano-banana-pro/) · [Guide / 解説](https://note.com/happy_duck780/n/ndf063558c1f5) |
+| Story Maker | Story and plot generation / 物語・プロット生成 | [GitHub](https://github.com/FURUYAN1234/story-maker) · [Web app / 公開アプリ](https://furuyan1234.github.io/story-maker/) · [Guide / 解説](https://note.com/happy_duck780/n/nd3d972922868) |
+| AI Character Sheet Maker / AIキャラクターシートメーカー | Character sheets and settings / キャラクター資料・設定 | [GitHub](https://github.com/FURUYAN1234/character-sheet-maker) · [Web app / 公開アプリ](https://furuyan1234.github.io/character-sheet-maker/) · [Guide / 解説](https://note.com/happy_duck780/n/neccbebd7d957) |
+| AI Comic Translation Tool / AI漫画翻訳ツール | Manga translation in 10 languages and image regeneration / 漫画の10言語翻訳・画像再生成 | [GitHub](https://github.com/FURUYAN1234/comic-translation) · [Web app / 公開アプリ](https://furuyan1234.github.io/comic-translation/) · [Guide / 解説](https://note.com/happy_duck780/n/ne462dfc55ec8) |
+| 360° AI Panorama Generator / 360度AIパノラマ生成ツール | Seamless 360-degree backgrounds for manga and video / 漫画・動画向けのシームレスな360度背景生成 | [GitHub](https://github.com/FURUYAN1234/panoforge) · [Web app / 公開アプリ](https://furuyan1234.github.io/panoforge/) · [Guide / 解説](https://note.com/happy_duck780/n/nb53b121fef88) |
+| AI Voice Comic Maker / AI音声コミックメーカー | Animated and voiced video from 4-panel manga / 4コマ漫画のフルボイス動画化 | [GitHub](https://github.com/FURUYAN1234/ai-voice-comic-maker) · [Guide / 解説](https://note.com/happy_duck780/n/ndc6533c1512f) |
 | Monogatari Buzz Maker / 物語バズメーカー | Trend research and creative planning / トレンド調査・創作企画 | [viral-radar](https://github.com/FURUYAN1234/viral-radar) · [Guide / 解説](https://note.com/happy_duck780/n/ncc593101d77f) |
 | Narration Video Maker / ナレーション動画メーカー | Video generation with narration, subtitles, and BGM / ナレーション・字幕・BGM付き動画生成 | [gemini-narration-studio](https://github.com/FURUYAN1234/gemini-narration-studio) · [Guide / 解説](https://note.com/happy_duck780/n/n97d49c1c98b1) |
 | AI Image Bridge / クリスタ用AI画像編集プラグイン | Edit CLIP STUDIO PAINT layers with AI / クリスタのレイヤーをAIで編集 | [GitHub](https://github.com/FURUYAN1234/ai-image-bridge) · [Guide / 解説](https://note.com/happy_duck780/n/n6747a089fce7) |
