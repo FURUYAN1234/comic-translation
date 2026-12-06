@@ -5,9 +5,10 @@
 <li><code>Launch-MCP.cmd</code> のメニューで起動します。更新確認と更新は同じメニューから実行できます。</li>
 <li>CodexのMCP設定に、絶対パスでこのアプリの <code>Launch-Codex-MCP.mjs</code> を登録します。起動コマンドは <code>node</code> です。</li>
 <li>Codexが返す一時URLで、<code>127.0.0.1:45936</code> の対象アプリを開きます。キーは通常のAPI入力欄に入力します。</li>
-<li>通常画面で原画と言語を選びます。先に抽出結果を確認し、原画からの生成か既存候補の修正を選びます。 MCPの操作名は <code>comictranslate_process_page</code> です。ジョブ結果を確認してから次へ進みます。</li></ol>
-<h2>自動査読の結果（v2.2.0）</h2>
-<p>原画から生成する <code>render_original</code> は通常画面の「自動査読・修正」の設定を使います。画像を受け取ったら <code>reviewStatus</code> を確認します。</p>
+<li>通常画面で言語と反転を設定します。原画を画面で選ぶか、<code>comictranslate_load_page</code> に原稿PNGのローカル絶対パス <code>sourcePath</code>、固有の <code>requestId</code>、必要に応じて書き出し時の <code>expectedSha256</code> を渡します。取り込みはPNG 1枚、18 MBまでで、APIを呼び出しません。</li>
+<li><code>comictranslate_job_get</code> で取り込み結果のファイル名・寸法・SHA-256を確認します。<code>comictranslate_process_page</code> の <code>extract</code> で台詞を抽出し、確認してから <code>render_original</code> を実行します。画面から読み込んだ時点で抽出済みなら、その結果を使います。</li></ol>
+<h2>自動査読の結果</h2>
+<p>原画から生成する <code>render_original</code> は通常画面の「自動査読・修正」の設定を使います。原画の余白がある辺で絵や枠線が切れていれば、原画から修正を試します。画像を受け取ったら <code>reviewStatus</code> と原稿の四辺を確認します。</p>
 <ul><li><code>passed</code> は初回の査読合格です。</li>
 <li><code>repaired</code> は自動修正の後、再検証済みの画像です。</li>
 <li><code>unresolved</code> は指摘が残ったため、初回画像を保持した結果です。</li>
