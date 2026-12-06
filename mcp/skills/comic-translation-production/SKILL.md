@@ -13,6 +13,6 @@ description: 'AI Comic Translation Toolで漫画ページを翻訳し、話者�
 ## MCPで原稿を引き継ぐ
 
 1. 画面上部の制作スキル、MCP導入ガイド、操作マニュアル、API設定ガイドを使う。ローカル接続は comictranslate_capabilities で版・接続とAPI準備状況を確認する。
-2. 採用した原稿を読み込み、原文と訳先の言語・反転設定を画面で確認する。画像選択時に自動抽出が走る場合は、その結果を先に読む。実行中の同じ抽出を重ねない。
+2. 採用した原稿PNGを `comictranslate_load_page` にローカル絶対パスで渡す。制作JSONにある原画のSHA-256を、取得済みなら `expectedSha256` に指定する。画像の取り込みはAPIを使わない。ジョブ結果のファイル名・寸法・SHA-256と画面の原語・訳先・反転設定を確認する。通常画面で取り込み済みならその原画と自動抽出結果を確認し、抽出を重ねない。
 3. comictranslate_process_page は extract、render_original、refine を選べる。固有の requestId で投入し、comictranslate_job_get で同じジョブを追う。extract の行を照合してから render_original を実行する。修正が必要なときだけ対象を限定して refine を使う。
 4. 採用版の翻訳画像と原文・訳文の対応を保存する。PNGと対応する制作情報は、原本や別ページと取り違えない名前で管理する。

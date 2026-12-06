@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { verifyMcpBuild } from './build.mjs';
 import { createBridge } from './bridge.mjs';
 import { app, prefix, port, operation, input, output, description } from './app.mjs';
+import { readSourcePage } from './source-page.mjs';
 
 const program = fileURLToPath(import.meta.url);
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -42,6 +43,11 @@ function createApplicationMcp(identity, bridge, appUrl) {
   register('connection', 'Open the returned local URL in the Codex in-app browser. The one-time pairing activates automatically. Never persist the pairing fragment. If the AI cannot establish it, ask the user to open the target app.',
     z.object({ replaceIdle: z.boolean().optional() }).strict(), ({ replaceIdle }) => bridge.connection(appUrl(), replaceIdle === true));
   register(operation, description, z.object({ requestId: z.string().min(1).max(128), input }).strict(), ({ requestId, input: payload }) => bridge.submit(requestId, payload));
+  register('load_page', 'Load one explicitly supplied local PNG in the paired application without calling the provider. Pass the source path and, when available, the SHA-256 from the manga export. Use job_get before extracting or rendering.',
+    z.object({ requestId: z.string().min(1).max(128), sourcePath: z.string().min(1).max(4096),
+      expectedSha256: z.string().regex(/^[0-9a-f]{64}$/i).optional() }).strict(),
+    ({ requestId, sourcePath, expectedSha256 }) => bridge.submit(requestId, { action: 'load_source', sourcePath, expectedSha256 },
+      async () => ({ action: 'load_source', ...await readSourcePage(sourcePath, expectedSha256) })));
   register('job_get', 'Read job status and validated output. Unknown means that the provider might have executed. Check the app before retrying.',
     z.object({ jobId }).strict(), ({ jobId }) => bridge.get(jobId), true);
   register('job_cancel', 'Stop a queued job or request the existing emergency-stop operation. Poll job_get for confirmation.',

@@ -1,3 +1,5 @@
+import { openAIComicSize, paddedComicFrame } from './comic-framing.js';
+
 const PNG = 'image/png';
 const UNREADABLE_IMAGE = '画像データを読み込めませんでした。 / Could not read image data.';
 
@@ -41,19 +43,26 @@ function loadImage(dataUrl) {
   });
 }
 
-async function renderCanvas(dataUrl, flip = false) {
+async function renderCanvas(dataUrl, flip = false, fitOpenAI = false) {
   const image = await loadImage(dataUrl);
   const canvas = document.createElement('canvas');
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  const frame = fitOpenAI ? paddedComicFrame(width, height, ...openAIComicSize(width, height)) : { width, height, x: 0, y: 0 };
+  canvas.width = frame.width;
+  canvas.height = frame.height;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('PNG画像を作成できませんでした。 / Could not create the PNG image.');
 
+  if (fitOpenAI) {
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, frame.width, frame.height);
+  }
   if (flip) {
-    context.translate(canvas.width, 0);
+    context.translate(frame.x + width, frame.y);
     context.scale(-1, 1);
   }
-  context.drawImage(image, 0, 0);
+  context.drawImage(image, flip ? 0 : frame.x, flip ? 0 : frame.y);
 
   return canvas;
 }
@@ -89,8 +98,8 @@ function saveBlob(blob, filename) {
   }
 }
 
-async function renderPngDataUrl(dataUrl, flip) {
-  const canvas = await renderCanvas(dataUrl, flip);
+async function renderPngDataUrl(dataUrl, flip, fitOpenAI) {
+  const canvas = await renderCanvas(dataUrl, flip, fitOpenAI);
   const png = canvas.toDataURL(PNG);
   if (!png.startsWith('data:image/png;base64,')) {
     throw new Error('PNG画像を保存できませんでした。 / Could not encode the PNG image.');
@@ -98,13 +107,49 @@ async function renderPngDataUrl(dataUrl, flip) {
   return png;
 }
 
-export async function prepareComicInput(dataUrl, flip = false) {
+export async function prepareComicInput(dataUrl, flip = false, { fitOpenAI = false } = {}) {
   const image = readImageDataUrl(dataUrl);
-  if (!flip && image.mimeType) return { base64: image.base64, mimeType: image.mimeType };
+  if (!flip && !fitOpenAI && image.mimeType) return { base64: image.base64, mimeType: image.mimeType };
 
-  // Other browser-readable formats and flipped input are rasterized to PNG for the APIs.
-  const png = await renderPngDataUrl(image.dataUrl, flip);
+  const png = await renderPngDataUrl(image.dataUrl, flip, fitOpenAI);
   return { base64: png.split(',')[1], mimeType: PNG };
+}
+
+export async function comicSourceSize(dataUrl) {
+  const image = await loadImage(dataUrl);
+  return { width: image.naturalWidth, height: image.naturalHeight };
+}
+
+export async function sampleComicEdges(dataUrl) {
+  const image = await loadImage(dataUrl);
+  const scale = Math.min(1, 960 / Math.max(image.naturalWidth, image.naturalHeight));
+  const width = Math.max(1, Math.round(image.naturalWidth * scale));
+  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
+  const x = Math.floor(width * 0.025);
+  const y = Math.floor(height * 0.025);
+  const bandWidth = Math.max(1, Math.ceil(width * 0.005));
+  const bandHeight = Math.max(1, Math.ceil(height * 0.005));
+  const darkFraction = (...bounds) => {
+    const { data } = context.getImageData(...bounds);
+    let dark = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] < 120) dark++;
+    }
+    return dark / (data.length / 4);
+  };
+  return {
+    left: darkFraction(0, y, bandWidth, height - 2 * y),
+    top: darkFraction(x, 0, width - 2 * x, bandHeight),
+    right: darkFraction(width - bandWidth, y, bandWidth, height - 2 * y),
+    bottom: darkFraction(x, height - bandHeight, width - 2 * x, bandHeight),
+  };
 }
 
 export async function readTranslatedImage(base64) {

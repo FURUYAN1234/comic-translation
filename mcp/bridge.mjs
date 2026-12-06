@@ -81,7 +81,10 @@ export async function createBridge({ identity, operation, output, directory, ser
   let handlingResult = false;
   let stopping = false;
 
-  const persist = job => atomicJson(path.join(workspace, job.id + '.json'), job);
+  const persist = job => {
+    const { input, ...record } = job;
+    return atomicJson(path.join(workspace, job.id + '.json'), record);
+  };
   try {
     for (const entry of await readdir(workspace, { withFileTypes: true })) {
       if (!entry.isFile() || !/^[0-9a-f-]{36}\.json$/.test(entry.name)) continue;
@@ -259,7 +262,7 @@ export async function createBridge({ identity, operation, output, directory, ser
       await expireClient();
       return { ...identity, connected: Boolean(client), providerReady: client?.providerReady === true, operation, activeJob: current?.id ?? null };
     }),
-    submit: (requestId, input) => ordered(async () => {
+    submit: (requestId, input, prepareInput) => ordered(async () => {
       await expireClient();
       const serialized = JSON.stringify(input);
     if (secretPattern.test(serialized)) throw fail('SECRET_IN_INPUT', 'Provider credentials belong in the normal application settings.', 400);
@@ -272,7 +275,8 @@ export async function createBridge({ identity, operation, output, directory, ser
       if (stopping) throw fail('SERVICE_STOPPING', 'This service is shutting down.');
       if (!client) throw fail('APP_NOT_CONNECTED', 'Open the pairing URL in the in-app browser first.');
       if (current) throw fail('APP_BUSY', 'An application job is already active.');
-      const job = { id: randomUUID(), app: identity.app, operation, requestId, digest, input, state: 'queued', createdAt: new Date().toISOString() };
+      const payload = prepareInput ? await prepareInput() : input;
+      const job = { id: randomUUID(), app: identity.app, operation, requestId, digest, input: payload, state: 'queued', createdAt: new Date().toISOString() };
       await persist(job);
       current = job;
       jobs.set(job.id, job);

@@ -14,6 +14,7 @@ import { getLanguageInfo } from './languages.js';
 import { getOpenAIImageFallbackChain } from './openai-image-fallback.js';
 import { providerResponseError } from './provider-auth.js';
 import { parseComicReview } from './comic-review.js';
+import { openAIComicSize } from './comic-framing.js';
 
 // ── APIキー管理（メモリ限定・localStorage永続化なし） ──
 let currentOpenAIApiKey = "";
@@ -55,10 +56,7 @@ const getImageDimensions = (base64, mimeType) => {
 /** アスペクト比からOpenAI APIのサイズパラメータを決定 */
 const detectOutputSize = async (base64, mimeType) => {
   const { width, height } = await getImageDimensions(base64, mimeType);
-  const ratio = width / height;
-  if (ratio > 1.2) return '1536x1024';   // 横長
-  if (ratio < 0.8) return '1024x1536';   // 縦長
-  return '1024x1024';                     // 正方形
+  return openAIComicSize(width, height).join('x');
 };
 
 /** OpenAI Chat Completions API 共通呼び出し */

@@ -4,7 +4,8 @@ import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react'
 import { connectFuruMcp, mcpAppError } from './mcp-connection.js';
 import './App.css';
 import { checkProviderKey, isApiKeyRejected } from './lib/provider-auth.js';
-import { downloadComicPng, editComicRegion, prepareComicInput, readTranslatedImage } from './lib/comic-image.js';
+import { comicSourceSize, downloadComicPng, editComicRegion, prepareComicInput, readTranslatedImage, sampleComicEdges } from './lib/comic-image.js';
+import { findClippedComicEdges } from './lib/comic-framing.js';
 import { comicReviewPrompt, reviewAndRepairComic } from './lib/comic-review.js';
 import { setApiKey, IMAGE_MODEL_OPTIONS } from './lib/gemini';
 import { setOpenAIApiKey, setOpenAITextModel, getOpenAITextModelStatus } from './lib/openai';
@@ -25,7 +26,7 @@ function ManualLinks() {
   </nav>;
 }
 
-const SYSTEM_VERSION = "2.2.0";
+const SYSTEM_VERSION = "2.2.1";
 const APP_NAME = "AI漫画翻訳ツール";
 
 const App = () => {
@@ -340,17 +341,14 @@ Output the final translated image only. No explanations needed.`;
     }
   };
 
-  // ── 画像読み込み（D&D時は自動抽出） ──
-  const loadImage = (file) => {
-    if (isGenerating) return;
-    if (!file || !file.type.startsWith('image/')) {
-      setErrorMessage('画像ファイルを選択してください。 / Please select an image file.'); return;
-    }
+  const sourceLoad = useRef(0);
+  const applySourceImage = (dataUrl, fileName) => {
     setErrorMessage('');
     setTranslations([]);
     setPanelLayout(null);
     setImageResult(null);
-    setOriginalFileName(file.name);
+    setOriginalFileName(fileName);
+    setOriginalImage(dataUrl);
 
     // ビルダー関連のリセット
     setInstructionRules([]);
@@ -358,11 +356,20 @@ Output the final translated image only. No explanations needed.`;
     setPresetIssue('');
     setCustomPrompt('');
     setShowBuilder(false);
+  };
 
+  // ── 画像読み込み（D&D時は自動抽出） ──
+  const loadImage = (file) => {
+    if (isGenerating) return;
+    if (!file || !file.type.startsWith('image/')) {
+      setErrorMessage('画像ファイルを選択してください。 / Please select an image file.'); return;
+    }
+    const load = ++sourceLoad.current;
     const reader = new FileReader();
     reader.onload = async (e) => {
+      if (load !== sourceLoad.current) return;
       const dataUrl = e.target.result;
-      setOriginalImage(dataUrl);
+      applySourceImage(dataUrl, file.name);
       // 自動でテキスト抽出（現在の翻訳先言語を使用）
       await runExtraction(dataUrl, targetLanguage);
     };
@@ -585,7 +592,9 @@ Output the final translated image only. No explanations needed.`;
       } else {
         showStatus('📋 画像を準備中...');
       }
-      const input = await prepareComicInput(isRefinement ? translatedImage : originalImage, !isRefinement && flipEnabled);
+      const input = await prepareComicInput(isRefinement ? translatedImage : originalImage, !isRefinement && flipEnabled, {
+        fitOpenAI: engineMode === 'openai' && !isRefinement,
+      });
       if (!isCurrentApiWork(run)) return;
       showStatus(`🌐 ${langInfo.nativeName}画像を${isRefinement ? '修正' : '生成'}中...`);
       const render = async (image, rows, rules, prompt, refine, model) => {
@@ -595,7 +604,9 @@ Output the final translated image only. No explanations needed.`;
         );
         return { image: await readTranslatedImage(result.base64Img), model: result.usedModel };
       };
-      const initial = await render(input, translations, instructionRules, customPrompt, isRefinement, selectedModel);
+      const framingRule = 'Fit the complete source page inside the output. Keep every original outer frame and margin visible without cropping or stretching the art.';
+      const originalRules = [...instructionRules, framingRule];
+      const initial = await render(input, translations, isRefinement ? instructionRules : originalRules, customPrompt, isRefinement, selectedModel);
       if (!isCurrentApiWork(run)) return;
       const initialEntry = {
         translated: initial.image,
@@ -609,7 +620,8 @@ Output the final translated image only. No explanations needed.`;
       let reviewError;
       if (!isRefinement && autoReview) {
         pendingImage.current = { ...initialEntry, reviewStatus: 'unverified' };
-        let source = flipEnabled ? null : input;
+        let source;
+        let sourceEdges;
         let reviewModel;
         const review = await reviewAndRepairComic({
           initial, rows: translations, signal: run.signal,
@@ -623,6 +635,14 @@ Output the final translated image only. No explanations needed.`;
             showStatus(label);
           },
           async inspect(candidate, rows, previous, priorIssues) {
+            sourceEdges ??= await sampleComicEdges(originalImage);
+            const clipped = findClippedComicEdges(sourceEdges, await sampleComicEdges(candidate.image), flipEnabled);
+            if (clipped.length) {
+              const names = { left: '左端', right: '右端', top: '上端', bottom: '下端' };
+              return { verdict: 'fail', issues: clipped.map(edge => ({
+                kind: 'art', location: names[edge], evidence: '原画で余白がある辺に、翻訳画像の絵や枠線が接しています。',
+              })) };
+            }
             source ??= await prepareComicInput(originalImage);
             const images = [source, await prepareComicInput(candidate.image)];
             if (previous) images.push(await prepareComicInput(previous.image));
@@ -642,7 +662,7 @@ Output the final translated image only. No explanations needed.`;
             }
             const base = plan.fromOriginal ? input : await prepareComicInput(initial.image);
             if (!isCurrentApiWork(run)) return;
-            const rules = plan.fromOriginal ? [...instructionRules, ...plan.instructions] : plan.instructions;
+            const rules = plan.fromOriginal ? [...originalRules, ...plan.instructions] : plan.instructions;
             return render(base, plan.rows, rules, plan.fromOriginal ? customPrompt : '', !plan.fromOriginal, selectedModel);
           },
         });
@@ -701,6 +721,7 @@ Output the final translated image only. No explanations needed.`;
 
   // ── 画像リセット ──
   const handleImageReset = () => {
+    sourceLoad.current += 1;
     setOriginalImage(null);
     setOriginalFileName('');
     setTranslations([]);
@@ -739,8 +760,22 @@ Output the final translated image only. No explanations needed.`;
     mcpActions.current = {
       readiness: () => isUnlocked && !needsApiKey && !isApiSettingsOpen,
       stop: stopAiWork,
-      async execute(operation, { action }) {
+      async execute(operation, { action, fileName, dataUrl, width, height, sha256 }) {
         if (operation !== 'process_page') throw mcpAppError('OUTPUT_INVALID');
+        if (action === 'load_source') {
+          if (isWorking || isApiSettingsOpen) throw mcpAppError('APP_BUSY');
+          const load = ++sourceLoad.current;
+          const run = startAiWork();
+          try {
+            const size = await comicSourceSize(dataUrl).catch(() => { throw mcpAppError('INPUT_REQUIRED'); });
+            if (load !== sourceLoad.current || !isCurrentApiWork(run)) throw new DOMException('Stopped', 'AbortError');
+            if (size.width !== width || size.height !== height) throw mcpAppError('INPUT_REQUIRED');
+            applySourceImage(dataUrl, fileName);
+            return { kind: 'source', fileName, width, height, sha256 };
+          } finally {
+            if (isCurrentApiWork(run)) setApiBusy(false);
+          }
+        }
         if (!isUnlocked || needsApiKey) throw mcpAppError('API_REQUIRED');
         if (isWorking || isApiSettingsOpen) throw mcpAppError('APP_BUSY');
         if (!originalImage) throw mcpAppError('INPUT_REQUIRED');

@@ -92,6 +92,8 @@ test('the app waits for key verification, preserves a portrait page on rejection
     autoReview: true, pendingImage: { current: null }, setGenerationPhase() {},
     startAiWork: beginApiWork, isCurrentApiWork, isApiWorkCancelled, checkProviderKey, isApiKeyRejected,
     getLanguageInfo, prepareComicInput, readTranslatedImage,
+    sampleComicEdges: async () => ({ left: 0, top: 0, right: 0, bottom: 0 }),
+    findClippedComicEdges: () => [],
     extractTranslationsAI: extractTranslations, generateTranslatedImageAI: generateTranslatedImage,
     inspectTranslatedPageAI: inspectTranslatedPage, comicReviewPrompt, reviewAndRepairComic,
     setApiKey, setOpenAIApiKey() {}, setActiveEngine() {}, setApiBusy() {}, setIsExtracting() {},
