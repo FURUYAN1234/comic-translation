@@ -1,6 +1,6 @@
 # AI Comic Translation Tool / AI漫画翻訳ツール
 
-[Release notes / 更新内容](docs/releases/v2.2.1.md)
+[Release notes / 更新内容](docs/releases/v2.2.2.md)
 
 [Technical paper (English)](https://docs.google.com/document/d/1JaLNsuSGZ_79uV8m5I1LYRSAeqcue9p7YbkHmD8N_pU/edit) · [技術論文（日本語）](https://docs.google.com/document/d/1l6cn7ssZZkKnrz8LjKiH_RQOpjGd0XCvWzXOCoqQ8u0/edit)
 
@@ -17,7 +17,7 @@ Standard input / output per million tokens: GPT-6 Luna $0.10 / $0.50, GPT-6.2 So
 
 [![Download the Windows local app ZIP / Windows用ローカルアプリZIPをダウンロード](docs/assets/local-download-banner.png)](https://github.com/FURUYAN1234/comic-translation/archive/refs/heads/main.zip)
 
-**Local app ZIP / ローカルアプリZIP:** Download and extract the entire ZIP, then double-click `start_comic_translation.bat` on Windows. The launcher prepares Node.js, npm and app dependencies on first launch. Keep it open until the app appears. Internet access and the selected provider's API key are required for AI API features; API charges are separate. / ZIP全体をダウンロードしてすべて展開し、Windowsで `start_comic_translation.bat` をダブルクリックします。初回は同じバッチがNode.js・npmと必要な部品を自動で準備し、そのままアプリを開きます。AIのAPI機能にはインターネット接続と利用する事業者のAPIキーが必要で、API利用料金は別途かかります。
+**Local app ZIP / ローカルアプリZIP:** Download and extract the entire ZIP, then double-click `start_comic_translation.bat` on Windows. The launcher prepares Node.js, app dependencies and the MCP build on first launch. Keep it open until the app appears. Internet access and the selected provider's API key are required for AI API features; API charges are separate. / ZIP全体をダウンロードしてすべて展開し、Windowsで `start_comic_translation.bat` をダブルクリックします。初回は同じバッチがNode.js・アプリの依存関係・MCP接続用のビルドを準備し、そのままアプリを開きます。AIのAPI機能にはインターネット接続と利用する事業者のAPIキーが必要で、API利用料金は別途かかります。
 
 
 Demo URL / デモサイト: [https://furuyan1234.github.io/comic-translation/](https://furuyan1234.github.io/comic-translation/)
@@ -153,10 +153,20 @@ The app itself is free. Regenerating images with Gemini requires a Gemini API pr
 1. **Download**: Download the Source Code (ZIP) from [Releases](../../releases) or click "Code" -> "Download ZIP". / [Releases](../../releases) または "Code" ボタンからZIPファイルをダウンロードします。
 2. **Unzip**: Extract the ZIP file to any folder. / ダウンロードしたZIPファイルを解凍してください。
 3. **Run**: Double-click `start_comic_translation.bat`. / フォルダ内の `start_comic_translation.bat` をダブルクリックします。
-   *(Node.js required / 事前にNode.jsのインストールが必要です)*
+   The launcher prepares Node.js and the MCP build on first launch. / 初回はバッチがNode.jsとMCP接続用のビルドを準備します。
 4. **Start**: The system will automatically install dependencies and launch the browser. / 必要なライブラリが自動インストールされ、ブラウザが立ち上がります。
 
 ---
+
+### Build from the command line / ソースから手動でビルドする
+
+For a development build with Node.js installed, install dependencies from both lockfiles and build the app. / Node.jsを使って開発する場合は、ソースの展開先で本体とMCPの依存関係を入れ、ビルドします。
+
+```powershell
+npm ci
+npm --prefix mcp ci
+npm run build
+```
 
 ## ⚖️ Compliance & Legal Stance / 法的遵守について
 
@@ -231,6 +241,13 @@ This app is one component in a broader AI-assisted manga and story production wo
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 🔄 Changelog / 更新履歴
+
+### v2.2.2 (2026-12-07)
+
+On Windows, `start_comic_translation.bat` prepares Node.js, app dependencies and the MCP build. Codex can use the same runtime via the Windows MCP guide.
+
+Windowsでは `start_comic_translation.bat` がNode.js・アプリの依存関係・MCP接続用のビルドを準備します。CodexもMCP導入ガイドの登録例から同じ実行環境を利用できます。
+
 
 ### v2.0.5
 Repair corrupted dependency-lock metadata so a clean npm ci can retrieve the published packages. Restore esutils 2.0.3, which 2.0.2 and the original lightningcss dependency requirement; add a registry tarball/version consistency check. Translation, image generation and stop behavior are unchanged. / 依存ロックの版情報を修正し、クリーンなnpm ciで実在するパッケージを取得できるようにしました。esutils 2.0.3、which 2.0.2、lightningcssの元の依存条件を復旧し、tarballと版の整合を検査します。翻訳・画像生成・停止の動作は変更していません。

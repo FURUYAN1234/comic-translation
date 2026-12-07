@@ -1,13 +1,17 @@
 {
   "app": "AI Comic Translation Tool",
-  "version": "2.2.1",
-  "revision_date": "2026年12月6日",
+  "version": "2.2.2",
+  "revision_date": "2026年12月7日",
   "stem": "comic-translation",
   "manual": [
     {
       "title": "漫画画像を翻訳する",
       "lead": "画像のテキスト抽出・翻訳を確認し、翻訳画像を生成します。",
       "blocks": [
+        [
+          "text",
+          "初回は、インターネットに接続してソースZIPをすべて展開し、start_comic_translation.bat をダブルクリックします。バッチがNode.js・アプリの依存関係・MCP接続用のビルドを準備して、アプリを開きます。"
+        ],
         [
           "text",
           "AI Comic Translation Toolは、漫画ページのタイトル・台詞・擬音・ナレーションを抽出して翻訳し、画像へ反映するアプリです。抽出結果を編集してから画像化でき、元画像と翻訳結果を見比べられます。"
