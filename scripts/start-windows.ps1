@@ -106,7 +106,7 @@ function Initialize-McpBuild([string]$AppRoot, [string]$NodePath, [string]$NpmCl
         if ($LASTEXITCODE -eq 0) { return }
     }
     Write-Host 'Preparing the local build for MCP.'
-    & $NodePath (Join-Path $AppRoot 'node_modules/vite/bin/vite.js') build
+    & $NodePath (Join-Path $AppRoot 'node_modules/vite/bin/vite.js') build --configLoader native
     if ($LASTEXITCODE -ne 0) { throw 'The local MCP build failed.' }
     & $NodePath $NpmCli run postbuild --if-present
     if ($LASTEXITCODE -ne 0) { throw 'The local build checks failed.' }
@@ -134,7 +134,7 @@ try {
         Install-LockedDependencies (Join-Path $root 'mcp')
         Initialize-McpBuild $root $node $npm
     } finally { $lock.Dispose() }
-    & $node $npm run dev -- --open
+    & $node $npm run dev -- --open --configLoader native
     exit $LASTEXITCODE
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)

@@ -90,6 +90,7 @@ async function startService(workspace, recordFile, identity) {
       root,
       logLevel: 'silent',
       configFile: path.join(root, 'vite.config.js'),
+      configLoader: 'native',
       preview: { host: '127.0.0.1', port, strictPort: true, open: false, cors: false },
       plugins: [bridge.plugin],
     });

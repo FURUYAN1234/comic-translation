@@ -18,7 +18,7 @@ $child = [Diagnostics.Process]::Start($launch)
 $writer = [IO.StreamWriter]::new($child.StandardInput.BaseStream, [Text.UTF8Encoding]::new($false))
 $writer.AutoFlush = $true
 
-function Send-CodexRequest([int]$Number, [string]$Method, [hashtable]$Parameters) {
+function Send-CodexRequest([int]$Number, [string]$Method, [hashtable]$Parameters, [switch]$ReturnResult) {
     $writer.WriteLine((@{ id=$Number; method=$Method; params=$Parameters } | ConvertTo-Json -Compress -Depth 8))
     do {
         $read = $child.StandardOutput.ReadLineAsync()
@@ -27,19 +27,29 @@ function Send-CodexRequest([int]$Number, [string]$Method, [hashtable]$Parameters
         if ($null -eq $line) { throw 'Codex stopped before saving the registration.' }
         $reply = $line | ConvertFrom-Json
     } until ($null -ne $reply.id -and $reply.id -eq $Number)
-    if ($reply.error) { throw ('Codex could not save this registration: ' + $reply.error.message) }
+    if ($reply.error) { throw ('Codex registration failed: ' + $reply.error.message) }
+    if ($ReturnResult) { return $reply.result }
 }
 
 try {
     Send-CodexRequest 1 'initialize' @{ clientInfo=@{ name='furu-app-launcher'; version='1' } }
     $writer.WriteLine('{"method":"initialized"}')
-    # Update only the command and argument list. Existing enablement, permissions,
-    # environment and timeouts belong to the user.
+    $state = Send-CodexRequest 2 'config/read' @{ includeLayers=$true } -ReturnResult
+    $userLayer = $state.layers | Where-Object { $_.name.type -eq 'user' } | Select-Object -First 1
+    $current = $state.config.mcp_servers.$Id
     $prefix = 'mcp_servers.' + $Id
-    Send-CodexRequest 2 'config/batchWrite' @{ edits=@(
+    $edits = @(
         @{ keyPath=($prefix + '.command'); value=$Node; mergeStrategy='replace' }
         @{ keyPath=($prefix + '.args'); value=@($Entry); mergeStrategy='replace' }
-    ) }
+    )
+    # Give Windows time to start the verified runtime on a busy machine.
+    # Both the current and legacy timeout settings belong to the user when set.
+    if ($null -eq $current.startup_timeout_sec -and $null -eq $current.startup_timeout_ms) {
+        $edits += @{ keyPath=($prefix + '.startup_timeout_sec'); value=120; mergeStrategy='replace' }
+    }
+    $change = @{ edits=$edits }
+    if ($userLayer.version) { $change.expectedVersion = $userLayer.version }
+    Send-CodexRequest 3 'config/batchWrite' $change
     Write-Host ('Registered ' + $Id + ' with Codex.')
 } finally {
     $writer.Close()
