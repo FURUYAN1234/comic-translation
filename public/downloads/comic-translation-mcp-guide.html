@@ -3,7 +3,7 @@
 <main><h1>AI漫画翻訳ツール MCP導入ガイド</h1>
 <ol><li>初回は、インターネットに接続してソースZIPをすべて展開し、<code>start_comic_translation.bat</code> をダブルクリックします。バッチがNode.js・アプリの依存関係・MCP接続用のビルドを準備して、アプリを開きます。</li>
 <li><code>Launch-MCP.cmd</code> のメニューで起動します。更新確認と更新は同じメニューから実行できます。</li>
-<li>Codexと連携するときは、展開先の絶対パスに置き換えて登録します。Windowsでの登録例は次のとおりです。<pre><code>codex mcp add comic-translation -- powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "C:\path\to\comic_translation\mcp\launcher.ps1" -Action Stdio</code></pre></li>
+<li>Codexと連携するときは、<code>Launch-MCP.cmd</code> の「5) Register this app with Codex」を選びます。ランチャーがNode.jsの場所とアプリの場所を取得して登録します。展開先のPowerShellでは次のコマンドでも登録できます。<pre><code>.\Launch-MCP.cmd -Action RegisterCodex</code></pre></li>
 <li>Codexが返す一時URLで、<code>127.0.0.1:45936</code> の対象アプリを開きます。キーは通常のAPI入力欄に入力します。</li>
 <li>通常画面で言語と反転を設定します。原画を画面で選ぶか、<code>comictranslate_load_page</code> に原稿PNGのローカル絶対パス <code>sourcePath</code>、固有の <code>requestId</code>、必要に応じて書き出し時の <code>expectedSha256</code> を渡します。取り込みはPNG 1枚、18 MBまでで、APIを呼び出しません。</li>
 <li><code>comictranslate_job_get</code> で取り込み結果のファイル名・寸法・SHA-256を確認します。<code>comictranslate_process_page</code> の <code>extract</code> で台詞を抽出し、確認してから <code>render_original</code> を実行します。画面から読み込んだ時点で抽出済みなら、その結果を使います。</li></ol>
