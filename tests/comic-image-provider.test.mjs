@@ -45,7 +45,7 @@ test('Gemini and OpenAI send the actual format for extraction and image editing'
       assert.equal(request.response_format.mime_type, 'image/jpeg');
       return Response.json({
         status: 'completed',
-        steps: [{ content: [{ type: 'image', data: jpeg.base64, mime_type: jpeg.mimeType }] }],
+        steps: [{ type: 'model_output', content: [{ type: 'image', data: jpeg.base64, mime_type: jpeg.mimeType }] }],
       });
     }
     if (url.endsWith(':generateContent')) {

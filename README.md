@@ -1,6 +1,6 @@
 # AI Comic Translation Tool / AI漫画翻訳ツール
 
-[Release notes / 更新内容](docs/releases/v2.2.2.md)
+[Release notes / 更新内容](docs/releases/v2.2.3.md)
 
 [Technical paper (English)](https://docs.google.com/document/d/1JaLNsuSGZ_79uV8m5I1LYRSAeqcue9p7YbkHmD8N_pU/edit) · [技術論文（日本語）](https://docs.google.com/document/d/1l6cn7ssZZkKnrz8LjKiH_RQOpjGd0XCvWzXOCoqQ8u0/edit)
 
@@ -73,7 +73,7 @@ This tool translates manga pages into 10 languages (English, Japanese, Chinese, 
 
 Version **v2.2.1** can load a saved manuscript PNG through MCP. Automatic review compares the four page edges to the original and requests a repair from the original when artwork touches an edge that had a margin. OpenAI image editing uses GPT Image 2.6 Sunburst. / **v2.2.1** では、保存した漫画原稿のPNGをMCP経由で読み込めます。自動査読は原画の四辺を照合し、元は余白がある辺で絵や枠線が端に接していれば、原画からの修正を試します。OpenAI画像編集はGPT Image 2.6 Sunburstを使用します。
 
-* **Gemini image generation / Gemini画像生成**: The active Gemini image path is `gemini-nano-banana-2.1` only. Legacy preview and old 2.5 image options have been removed from the user-facing image generation path. / Gemini画像生成の現行経路は `gemini-nano-banana-2.1` のみです。旧プレビュー系や古い2.5画像オプションは、ユーザー向けの画像生成経路から外しています。
+* **Gemini image generation / Gemini画像生成**: The active Gemini image path is `gemini-nano-banana-3` only. Legacy preview and old 2.5 image options have been removed from the user-facing image generation path. / Gemini画像生成の現行経路は `gemini-nano-banana-3` のみです。旧プレビュー系や古い2.5画像オプションは、ユーザー向けの画像生成経路から外しています。
 * **OpenAI image generation / OpenAI画像生成**: `gpt-image-2.6-sunburst`, xhigh quality, PNG output through the edit API, with a 600-second limit and no automatic image-model fallback. / `gpt-image-2.6-sunburst` のxhigh品質・PNG出力を編集APIで使用します。上限は600秒で、画像モデルは自動切替しません。
 * **API key verification / APIキー確認**: Start checks the key with the provider’s model list. If listing is restricted, the app shows an unverified status and leaves extraction and generation available. Use the persistent Change API key button or the retry action in an authentication error. You can return to your page without applying a change. After applying a key, re-extract explicitly when needed. / 起動時にモデル一覧でキーを確認します。一覧の権限がない場合はキー未確認と表示し、抽出・生成へ進めます。キーは画面上部の「APIキーを変更」またはエラー欄から変更できます。原稿・訳文・設定・生成結果は保持されます。「原稿に戻る」で変更を取り消せます。変更後は必要に応じて「テキスト再抽出」を押します。
 * **Image downloads / 画像のダウンロード**: The download button saves a PNG. It converts JPEG and WebP results on the device and preserves PNG results byte for byte. The filename uses the selected result’s source name and target language. / ダウンロードボタンはPNGを保存します。JPEG・WebPの結果は端末内でPNGに変換し、PNGの結果はそのまま保存します。ファイル名には選んだ結果の元ファイル名と翻訳先言語を使います。
@@ -129,7 +129,7 @@ This system goes beyond simple machine translation by implementing strict contro
 
 * **Frontend**: React 19 / Vite 8 / Vanilla CSS / フロントエンド：React 19／Vite 8／Vanilla CSS。
 * **AI Routing**: Zenith Protocol Architecture (Dual Engine Abstraction) / AI経路：両エンジンを抽象化するZenith Protocol。
-* **LLM/VFM (Gemini)**: Text/OCR `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`; Image `gemini-nano-banana-2.1` / Gemini：文章／OCRは記載した順のフォールバック、画像はgemini-nano-banana-2.1。
+* **LLM/VFM (Gemini)**: Text/OCR `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`; Image `gemini-nano-banana-3` / Gemini：文章／OCRは記載した順のフォールバック、画像はgemini-nano-banana-3。
 * **LLM/VFM (OpenAI)**: Text `gpt-6.2-astra` → `gpt-6-astra` → `gpt-6.2-sol` → `gpt-6.1-sol` → `gpt-6.1-terra` → `gpt-6-sol` → `gpt-5.6-sol` → `gpt-5.6-terra` → `gpt-6-luna` → `gpt-5.6-luna` → `gpt-4.1` → `gpt-4.1-mini` → `gpt-4.1-nano` → `gpt-4o`; Image `gpt-image-2.6-sunburst` (Edit API, PNG/xhigh, 600s timeout, no automatic model fallback) / OpenAI：文章は記載した順のフォールバック。画像はGPT Image 2.6 SunburstのEdit API・PNG／xhighを使い、600秒上限で自動モデル切替は行いません。
 * **Image Processing**: Canvas API (Horizontal Flip / 左右反転処理)
 * **Security**: Memory-only API key management (no localStorage, no hardcoding) / 安全対策：APIキーはメモリだけに保持し、localStorageへの保存や埋め込みを行いません。
@@ -142,7 +142,7 @@ This system goes beyond simple machine translation by implementing strict contro
 
 The app itself is free. Regenerating images with Gemini requires a Gemini API project with billing enabled. / アプリ本体は無料です。Geminiでの画像再生成には、課金を有効にしたGemini APIプロジェクトが必要です。
 
-[Gemini API pricing for Nano Banana 2.1 / Nano Banana 2.1の公式料金表](https://aistudio.google.com/docs/pricing#gemini-nano-banana-2.1)
+[Gemini API pricing for Nano Banana 3 / Nano Banana 3の公式料金表](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3)
 
 1. **Get API Key**: Obtain a Gemini API key at [Google AI Studio](https://aistudio.google.com/) or an OpenAI API key at [OpenAI Platform](https://platform.openai.com/). / Google AI StudioでGemini APIキー、またはOpenAI PlatformでOpenAI APIキーを取得します。
    Obtain a Gemini API key from Google AI Studio or an OpenAI API key from OpenAI Platform. / [Google AI Studio](https://aistudio.google.com/) で Gemini API キー、または [OpenAI Platform](https://platform.openai.com/) で OpenAI API キーを取得してください。
@@ -240,7 +240,14 @@ This app is one component in a broader AI-assisted manga and story production wo
 | Local Handoff MCP / ローカルの作業引き継ぎ | Resume work between Codex and Antigravity in the same project folder / 同じ作業フォルダーでCodexとAntigravityの作業を引き継ぐ | [GitHub](https://github.com/FURUYAN1234/local-handoff-mcp) · [Guide / 解説](https://note.com/happy_duck780/n/n806c7bc6de94) |
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
+Nano Banana 3 Standard output at 1K / 2K / 4K is USD 0.0336 / 0.0504 / 0.113 per image, plus input and any text/thinking usage. / Nano Banana 3の通常画像出力は1K／2K／4Kで1枚当たり0.0336／0.0504／0.113米ドルです。入力やテキスト・推論の料金は別途かかります（2026年12月9日確認）。 [Gemini official pricing / Gemini公式料金](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3)
+
 ## 🔄 Changelog / 更新履歴
+
+### v2.2.3 (2026-12-09)
+
+- Translated lettering and image revisions use Nano Banana 3. / 翻訳文字の描画と画像の修正にNano Banana 3を使用します。
+
 
 ### v2.2.2 (2026-12-07)
 

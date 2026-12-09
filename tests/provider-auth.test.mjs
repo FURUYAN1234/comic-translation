@@ -82,7 +82,7 @@ test('the app waits for key verification, preserves a portrait page on rejection
   const statuses = [];
   const operations = [];
   const rows = [{ original: '灯台', translated: 'Lighthouse', type: 'dialogue', panel: '1コマ目' }];
-  const model = 'gemini-nano-banana-2.1';
+  const model = 'gemini-nano-banana-3';
   const state = {
     apiKeyInput: invalidKey, isUnlocked: false, connectionStatus: null, isCheckingApiKey: false,
     apiKeyCheckPending: { current: false }, isApiSettingsOpen: false, draftTextModel: 'gpt-6-luna', originalImage: original, originalFileName: 'portrait-comic.png',
@@ -155,7 +155,7 @@ test('the app waits for key verification, preserves a portrait page on rejection
     assert.equal(request.model, model);
     assert.equal(request.input[0].data, portrait);
     assert.match(request.input[1].text, /Lighthouse/i);
-    return Response.json({ steps: [{ content: [{ type: 'image', mime_type: 'image/png', data: portrait }] }] });
+    return Response.json({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'image', mime_type: 'image/png', data: portrait }] }] });
   });
 
   const previousImage = globalThis.Image;

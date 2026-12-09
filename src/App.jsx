@@ -26,7 +26,7 @@ function ManualLinks() {
   </nav>;
 }
 
-const SYSTEM_VERSION = "2.2.2";
+const SYSTEM_VERSION = "2.2.3";
 const APP_NAME = "AI漫画翻訳ツール";
 
 const App = () => {
@@ -922,7 +922,7 @@ Output the final translated image only. No explanations needed.`;
               onKeyDown={(e) => e.key === 'Enter' && handleApiKeySubmit()} />
             <p id="gemini-billing-notice" className="api-gate-billing">
               アプリ本体は無料です。Geminiでの画像再生成には、課金を有効にしたGemini APIプロジェクトが必要です。
-              {' '}<a href="https://aistudio.google.com/docs/pricing#gemini-nano-banana-2.1" target="_blank" rel="noreferrer" className="api-link-gemini">公式料金表</a>
+              {' '}<a href="https://aistudio.google.com/docs/pricing#gemini-nano-banana-3" target="_blank" rel="noreferrer" className="api-link-gemini">公式料金表</a>
             </p>
             <button className={`api-gate-btn ${apiKeyInput.trim().startsWith('sk-') ? 'api-gate-btn-openai' : ''}`} onClick={handleApiKeySubmit} disabled={isCheckingApiKey}>
               {isCheckingApiKey ? 'APIキー確認中 / Checking API key…' : isUnlocked ? 'キーを確認して適用' : '🔓 起動する / Start'}

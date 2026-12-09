@@ -69,7 +69,7 @@ export async function inspectTranslatedPage(images, prompt, onModel) {
 // ── 画像生成用モデル（ドロップダウン選択肢 — NBP imagen.js 準拠） ──
 // Interactions APIの画像出力に対応するモデルのみ
 export const IMAGE_MODEL_OPTIONS = [
-  { value: "gemini-nano-banana-2.1", label: "Nano Banana 2.1 (Recommended)" },
+  { value: "gemini-nano-banana-3", label: "Nano Banana 3 (Recommended)" },
 ];
 
 // ── 診断機能 ──
@@ -480,11 +480,12 @@ FINAL CHECK: Ensure NO original ${srcName} text remains and NO artwork was alter
       const providerError = providerResponseError('gemini', response.status, data.error);
       if (providerError) throw providerError;
 
-      const parts = (data.steps || []).flatMap(step => step.content || []);
-      const imagePart = parts
-        .filter(p => p.type === 'image' && p.data)
-        .sort((a, b) => b.data.length - a.data.length)[0];
-      if (imagePart?.data) {
+      const parts = (data.steps || [])
+        .filter(step => step.type === 'model_output')
+        .flatMap(step => step.content || []);
+      const images = parts.filter(part => part.type === 'image' && part.data && part.thought !== true);
+      if (data.status === 'completed' && images.length === 1) {
+        const [imagePart] = images;
         if (onStatus) onStatus(`> [生成/Generate] 完了 / Complete ✓ (${modelId})`);
         return {
           base64Img: imagePart.data,

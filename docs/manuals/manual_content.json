@@ -1,7 +1,7 @@
 {
   "app": "AI Comic Translation Tool",
-  "version": "2.2.2",
-  "revision_date": "2026年12月7日",
+  "version": "2.2.3",
+  "revision_date": "2026年12月9日",
   "stem": "comic-translation",
   "manual": [
     {
@@ -84,7 +84,7 @@
       "blocks": [
         [
           "text",
-          "訳文と反転設定を確認して画像生成を実行します。OpenAIはGPT Image 2.6 Sunburst / xhighの編集API、GeminiはNano Banana 2.1を使います。画像生成にもAPI利用料がかかります。"
+          "訳文と反転設定を確認して画像生成を実行します。OpenAIはGPT Image 2.6 Sunburst / xhighの編集API、GeminiはNano Banana 3を使います。画像生成にもAPI利用料がかかります。"
         ],
         [
           "text",
@@ -186,7 +186,7 @@
         ],
         [
           "text",
-          "文章・画像解析は選択モデルから始まり、OpenAIの既定はGPT-6 Lunaです。画像編集はGPT Image 2.6 Sunburst / xhigh、Gemini画像はNano Banana 2.1を使います。"
+          "文章・画像解析は選択モデルから始まり、OpenAIの既定はGPT-6 Lunaです。画像編集はGPT Image 2.6 Sunburst / xhigh、Gemini画像はNano Banana 3を使います。"
         ],
         [
           "text",
