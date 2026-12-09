@@ -71,7 +71,7 @@ This tool translates manga pages into 10 languages (English, Japanese, Chinese, 
 
 ## Current Release Line / 現行仕様
 
-Version **v2.2.1** can load a saved manuscript PNG through MCP. Automatic review compares the four page edges to the original and requests a repair from the original when artwork touches an edge that had a margin. OpenAI image editing uses GPT Image 2.6 Sunburst. / **v2.2.1** では、保存した漫画原稿のPNGをMCP経由で読み込めます。自動査読は原画の四辺を照合し、元は余白がある辺で絵や枠線が端に接していれば、原画からの修正を試します。OpenAI画像編集はGPT Image 2.6 Sunburstを使用します。
+Version **v2.2.2** can load a saved manuscript PNG through MCP. Automatic review compares the four page edges to the original and requests a repair from the original when artwork touches an edge that had a margin. OpenAI image editing uses GPT Image 2.6 Sunburst. / **v2.2.2** では、保存した漫画原稿のPNGをMCP経由で読み込めます。自動査読は原画の四辺を照合し、元は余白がある辺で絵や枠線が端に接していれば、原画からの修正を試します。OpenAI画像編集はGPT Image 2.6 Sunburstを使用します。
 
 * **Gemini image generation / Gemini画像生成**: The active Gemini image path is `gemini-nano-banana-3` only. Legacy preview and old 2.5 image options have been removed from the user-facing image generation path. / Gemini画像生成の現行経路は `gemini-nano-banana-3` のみです。旧プレビュー系や古い2.5画像オプションは、ユーザー向けの画像生成経路から外しています。
 * **OpenAI image generation / OpenAI画像生成**: `gpt-image-2.6-sunburst`, xhigh quality, PNG output through the edit API, with a 600-second limit and no automatic image-model fallback. / `gpt-image-2.6-sunburst` のxhigh品質・PNG出力を編集APIで使用します。上限は600秒で、画像モデルは自動切替しません。
