@@ -1,6 +1,6 @@
 # AI Comic Translation Tool / AI漫画翻訳ツール
 
-[Release notes / 更新内容](docs/releases/v2.2.3.md)
+[Release notes / 更新内容](docs/releases/v2.2.4.md)
 
 [Technical paper (English)](https://docs.google.com/document/d/1JaLNsuSGZ_79uV8m5I1LYRSAeqcue9p7YbkHmD8N_pU/edit) · [技術論文（日本語）](https://docs.google.com/document/d/1l6cn7ssZZkKnrz8LjKiH_RQOpjGd0XCvWzXOCoqQ8u0/edit)
 
@@ -243,6 +243,12 @@ This app is one component in a broader AI-assisted manga and story production wo
 Nano Banana 3 Standard output at 1K / 2K / 4K is USD 0.0336 / 0.0504 / 0.113 per image, plus input and any text/thinking usage. / Nano Banana 3の通常画像出力は1K／2K／4Kで1枚当たり0.0336／0.0504／0.113米ドルです。入力やテキスト・推論の料金は別途かかります（2026年12月9日確認）。 [Gemini official pricing / Gemini公式料金](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3)
 
 ## 🔄 Changelog / 更新履歴
+
+### v2.2.4 (2026-12-12)
+
+- GPT-6.3 Astra (`gpt-6.3-astra`) is an optional entry in the OpenAI model menu. Releases preserve the existing default and automatic model priority. / OpenAIのモデル選択にGPT-6.3 Astra（`gpt-6.3-astra`）を追加しました。既定モデルと従来の自動選択順はそのままです。
+- GPT-6.3 Astra Standard rates per million tokens are USD 8 for input, USD 0.40 for cached input and USD 40 for output. For a request above 272,000 input tokens, the entire request uses rates of USD 16, USD 0.80 and USD 60 respectively. / GPT-6.3 Astra の Standard 参考単価は、100万トークンあたり入力 8 米ドル、キャッシュ済み入力 0.40 米ドル、出力 40 米ドルです。入力が 272,000 トークンを超えると、その要求全体に順に 16、0.80、60 米ドルの単価が適用されます。 [Official OpenAI rates / OpenAI公式料金](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+- Published rates were reviewed on December 12, 2026. The GPT-5.6 Sol display was corrected to USD 5 input and USD 30 output per million tokens. / 2026年12月12日に公式料金を照合しました。GPT-5.6 Solの表示を100万トークンあたり入力5米ドル、出力30米ドルに訂正しました。
 
 ### v2.2.3 (2026-12-09)
 

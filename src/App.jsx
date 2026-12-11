@@ -26,7 +26,7 @@ function ManualLinks() {
   </nav>;
 }
 
-const SYSTEM_VERSION = "2.2.3";
+const SYSTEM_VERSION = "2.2.4";
 const APP_NAME = "AI漫画翻訳ツール";
 
 const App = () => {
@@ -1038,7 +1038,7 @@ Output the final translated image only. No explanations needed.`;
           </div>
           <div className="openai-model-meta">
             <p>選択: {textModel} / 試行: {textModelStatus.attempted.join(' → ') || 'なし'} / 採用: {textModelStatus.adopted || '未採用'}</p>
-            <details><summary>下位フォールバック / 料金</summary><p>{fallbackModels(textModel).join(' → ')}</p><p>入力/出力 USD per 1M tokens。推論トークン・修正回数で総額は変わります。価格確認日: {OPENAI_MODEL_PRICE_SNAPSHOT_DATE}。</p></details>
+            <details><summary>下位フォールバック / 料金</summary><p>{fallbackModels(textModel).join(' → ')}</p><p>入力/出力 USD per 1M tokens。推論トークン・修正回数で総額は変わります。価格確認日: {OPENAI_MODEL_PRICE_SNAPSHOT_DATE}。</p>{textModel === 'gpt-6.3-astra' && <p>入力272,000トークン超では、要求全体に入力 $16 / キャッシュ読取 $0.80 / 出力 $60（USD/100万トークン）が適用されます。</p>}</details>
           </div>
         </section>}
 
