@@ -26,7 +26,7 @@ function ManualLinks() {
   </nav>;
 }
 
-const SYSTEM_VERSION = "2.2.4";
+const SYSTEM_VERSION = "2.2.5";
 const APP_NAME = "AI漫画翻訳ツール";
 
 const App = () => {

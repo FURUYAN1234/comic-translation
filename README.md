@@ -1,6 +1,6 @@
 # AI Comic Translation Tool / AI漫画翻訳ツール
 
-[Release notes / 更新内容](docs/releases/v2.2.4.md)
+[Release notes / 更新内容](docs/releases/v2.2.5.md)
 
 [Technical paper (English)](https://docs.google.com/document/d/1JaLNsuSGZ_79uV8m5I1LYRSAeqcue9p7YbkHmD8N_pU/edit) · [技術論文（日本語）](https://docs.google.com/document/d/1l6cn7ssZZkKnrz8LjKiH_RQOpjGd0XCvWzXOCoqQ8u0/edit)
 
@@ -244,6 +244,10 @@ This app is one component in a broader AI-assisted manga and story production wo
 Nano Banana 3 Standard output at 1K / 2K / 4K is USD 0.0336 / 0.0504 / 0.113 per image, plus input and any text/thinking usage. / Nano Banana 3の通常画像出力は1K／2K／4Kで1枚当たり0.0336／0.0504／0.113米ドルです。入力やテキスト・推論の料金は別途かかります（2026年12月9日確認）。 [Gemini official pricing / Gemini公式料金](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3)
 
 ## 🔄 Changelog / 更新履歴
+
+### v2.2.5 (2026-12-14)
+
+- Run the Windows launcher again to reopen a matching running app and keep its current server and port. / Windows起動バッチを実行し直すと、稼働中の同じアプリの画面が開き、既存のサーバーとポートを引き続き使えます。
 
 ### v2.2.4 (2026-12-12)
 

@@ -1,7 +1,7 @@
 {
   "app": "AI Comic Translation Tool",
-  "version": "2.2.4",
-  "revision_date": "2026年12月9日",
+  "version": "2.2.5",
+  "revision_date": "2026年12月14日",
   "stem": "comic-translation",
   "manual": [
     {
@@ -10,7 +10,7 @@
       "blocks": [
         [
           "text",
-          "初回は、インターネットに接続してソースZIPをすべて展開し、start_comic_translation.bat をダブルクリックします。バッチがNode.js・アプリの依存関係・MCP接続用のビルドを準備して、アプリを開きます。"
+          "初回は、インターネットに接続してソースZIPをすべて展開し、start_comic_translation.bat をダブルクリックします。バッチがNode.js・アプリの依存関係・MCP接続用のビルドを準備して、アプリを開きます。 同じバッチを再実行すると、稼働中の同じアプリの画面を開きます。"
         ],
         [
           "text",

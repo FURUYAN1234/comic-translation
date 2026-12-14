@@ -122,6 +122,9 @@ try {
     $lock = Enter-SetupLock (Join-Path $runtime 'node-install.lock')
     try { $node = Get-LocalNode $runtime } finally { $lock.Dispose() }
     if ($NodePathOnly) { return $node }
+    . (Join-Path $PSScriptRoot 'reopen-local.ps1')
+    $localUrl = 'http://localhost:5177/comic-translation/'
+    if (Open-RunningLocalApp $root $node 'comic-translation' $localUrl) { exit 0 }
     $bin = Split-Path $node
     $env:Path = $bin + ';' + $env:Path
     $npm = Join-Path $bin 'node_modules\npm\bin\npm-cli.js'
@@ -134,8 +137,11 @@ try {
         Install-LockedDependencies (Join-Path $root 'mcp')
         Initialize-McpBuild $root $node $npm
     } finally { $lock.Dispose() }
+    if (Open-RunningLocalApp $root $node 'comic-translation' $localUrl) { exit 0 }
     & $node $npm run dev -- --open --configLoader native
-    exit $LASTEXITCODE
+    $launchExit = $LASTEXITCODE
+    if ($launchExit -ne 0 -and (Open-RunningLocalApp $root $node 'comic-translation' $localUrl)) { exit 0 }
+    exit $launchExit
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)
     exit 1
