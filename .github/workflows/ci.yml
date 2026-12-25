@@ -12,6 +12,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm --prefix mcp ci
       - run: npm audit --audit-level=low
+      - run: npm --prefix mcp audit --audit-level=low
       - run: npm run lint -- --max-warnings=0
       - run: npm run build
