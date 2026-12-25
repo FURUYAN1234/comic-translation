@@ -150,7 +150,7 @@ The app itself is free. Regenerating images with Gemini requires a Gemini API pr
 
 ### 💻 Local Launch (Windows) / ローカルでの起動 (Windows)
 
-1. **Download**: Download the Source Code (ZIP) from [Releases](../../releases) or click "Code" -> "Download ZIP". / [Releases](../../releases) または "Code" ボタンからZIPファイルをダウンロードします。
+1. **Download**: Download the [latest source ZIP](https://github.com/FURUYAN1234/comic-translation/archive/refs/heads/main.zip), or click "Code" -> "Download ZIP" on the repository top page. / [最新版のソースZIP](https://github.com/FURUYAN1234/comic-translation/archive/refs/heads/main.zip)、またはリポジトリのトップページの "Code" -> "Download ZIP" から取得します。
 2. **Unzip**: Extract the ZIP file to any folder. / ダウンロードしたZIPファイルを解凍してください。
 3. **Run**: Double-click `start_comic_translation.bat`. / フォルダ内の `start_comic_translation.bat` をダブルクリックします。
    The launcher prepares Node.js and the MCP build on first launch. / 初回はバッチがNode.jsとMCP接続用のビルドを準備します。
