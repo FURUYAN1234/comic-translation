@@ -1,3 +1,7 @@
+## v2.2.7 — Gemini Helium (2026-12-27)
+
+# AI Comic Translation Tool v2.2.7
+
 ## Clean install repair v2.0.5 — 2026-11-15 (candidate)
 
 - GitHub Actions v2.0.4/main source validation failed npm ci on esutils2.0.4 E404; the later green gh-pages job only deployed static files. Local/remote main11ec7c7 retained the faulty lock.
