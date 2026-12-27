@@ -1,7 +1,7 @@
 {
   "app": "AI Comic Translation Tool",
-  "version": "2.2.6",
-  "revision_date": "2026年12月26日",
+  "version": "2.2.7",
+  "revision_date": "2026年12月27日",
   "stem": "comic-translation",
   "manual": [
     {
@@ -342,7 +342,7 @@
         ],
         [
           "text",
-          "通常操作には各社のStandard料金を参照します。自動査読は原画と翻訳画像を解析します。査読で問題が特定された場合は画像編集1回と再検証の解析が加わります。Geminiの査読はGemini 3.8 Flashから、OpenAIは画面で選んだ解析モデルから始まります。"
+          "通常操作には各社のStandard料金を参照します。自動査読は原画と翻訳画像を解析します。査読で問題が特定された場合は画像編集1回と再検証の解析が加わります。Geminiの査読はGemini Heliumから、OpenAIは画面で選んだ解析モデルから始まります。"
         ],
         [
           "link",

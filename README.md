@@ -1,6 +1,6 @@
 # AI Comic Translation Tool / AI漫画翻訳ツール
 
-[Release notes / 更新内容](docs/releases/v2.2.6.md)
+[Release notes / 更新内容](docs/releases/v2.2.7.md)
 
 [Technical paper (English)](https://docs.google.com/document/d/1JaLNsuSGZ_79uV8m5I1LYRSAeqcue9p7YbkHmD8N_pU/edit) · [技術論文（日本語）](https://docs.google.com/document/d/1l6cn7ssZZkKnrz8LjKiH_RQOpjGd0XCvWzXOCoqQ8u0/edit)
 
@@ -8,7 +8,7 @@ OpenAI text extraction and translation now offers **GPT-6.2 Sol** and **GPT-6.2 
 
 Standard input / output per million tokens: GPT-6 Luna $0.10 / $0.50, GPT-6.2 Sol $2 / $10, GPT-6.2 Astra $8 / $40 (verified December 4, 2026). / 100万トークン当たりの通常入力／出力単価はGPT-6 Luna $0.10／$0.50、GPT-6.2 Sol $2／$10、GPT-6.2 Astra $8／$40です（2026年12月4日確認）。[OpenAI official pricing / OpenAI公式料金](https://developers.openai.com/api/docs/pricing)
 
-**Gemini model route / Geminiモデル候補**: `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`. Explicit stable IDs avoid the December 1, 2026 redirects; image-generation models keep their dedicated routes. / 2026年12月1日の旧モデル自動転送に依存しないよう、現行GAモデルを明示します。画像生成は専用のモデル経路を使います。
+**Gemini model route / Geminiモデル候補**: `gemini-helium` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`. Explicit stable IDs avoid the December 1, 2026 redirects; image-generation models keep their dedicated routes. / 2026年12月1日の旧モデル自動転送に依存しないよう、現行GAモデルを明示します。画像生成は専用のモデル経路を使います。
 
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
@@ -71,7 +71,7 @@ This tool translates manga pages into 10 languages (English, Japanese, Chinese, 
 
 ## Current Release Line / 現行仕様
 
-Version **v2.2.6** can load a saved manuscript PNG through MCP. Automatic review compares the four page edges to the original and requests a repair from the original when artwork touches an edge that had a margin. OpenAI image editing uses GPT Image 2.6 Sunburst. / **v2.2.6** では、保存した漫画原稿のPNGをMCP経由で読み込めます。自動査読は原画の四辺を照合し、元は余白がある辺で絵や枠線が端に接していれば、原画からの修正を試します。OpenAI画像編集はGPT Image 2.6 Sunburstを使用します。
+Version **v2.2.7** can load a saved manuscript PNG through MCP. Automatic review compares the four page edges to the original and requests a repair from the original when artwork touches an edge that had a margin. OpenAI image editing uses GPT Image 2.6 Sunburst. / **v2.2.7** では、保存した漫画原稿のPNGをMCP経由で読み込めます。自動査読は原画の四辺を照合し、元は余白がある辺で絵や枠線が端に接していれば、原画からの修正を試します。OpenAI画像編集はGPT Image 2.6 Sunburstを使用します。
 
 * **Gemini image generation / Gemini画像生成**: The active Gemini image path is `gemini-nano-banana-3` only. Legacy preview and old 2.5 image options have been removed from the user-facing image generation path. / Gemini画像生成の現行経路は `gemini-nano-banana-3` のみです。旧プレビュー系や古い2.5画像オプションは、ユーザー向けの画像生成経路から外しています。
 * **OpenAI image generation / OpenAI画像生成**: `gpt-image-2.6-sunburst`, xhigh quality, PNG output through the edit API, with a 600-second limit and no automatic image-model fallback. / `gpt-image-2.6-sunburst` のxhigh品質・PNG出力を編集APIで使用します。上限は600秒で、画像モデルは自動切替しません。
@@ -79,7 +79,7 @@ Version **v2.2.6** can load a saved manuscript PNG through MCP. Automatic review
 * **Image downloads / 画像のダウンロード**: The download button saves a PNG. It converts JPEG and WebP results on the device and preserves PNG results byte for byte. The filename uses the selected result’s source name and target language. / ダウンロードボタンはPNGを保存します。JPEG・WebPの結果は端末内でPNGに変換し、PNGの結果はそのまま保存します。ファイル名には選んだ結果の元ファイル名と翻訳先言語を使います。
 * **Security boundary / セキュリティ境界**: API keys remain memory-only. The app does not write provider keys to localStorage, source files, or generated artifacts. / APIキーはメモリ限定です。localStorage、ソースファイル、生成物にはプロバイダーキーを書き込みません。
 * **Manual refinement / 手動修正**. You can still use the translated image as the base for edits you specify. The automatic review preserves translations you have edited manually, including intentionally erased text. / 利用者自身の指示で、翻訳済み画像をベースに修正を重ねられます。自動査読でも、手入力した訳文や意図的に消した文字はその指定を尊重します。
-* **Review settings and charges / 査読設定と料金**. Uncheck **Auto review & repair** above the generation button to skip the check. When enabled, the selected provider charges for review requests according to its image analysis pricing. A repair adds one image edit and a recheck. / 生成ボタンの上で「自動査読・修正」を外すと査読を省略できます。有効時は選択した事業者の画像解析料金がかかり、修正が必要な場合は画像編集1回と再検証が加わります。 [Gemini API pricing / Gemini公式料金](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)
+* **Review settings and charges / 査読設定と料金**. Uncheck **Auto review & repair** above the generation button to skip the check. When enabled, the selected provider charges for review requests according to its image analysis pricing. A repair adds one image edit and a recheck. / 生成ボタンの上で「自動査読・修正」を外すと査読を省略できます。有効時は選択した事業者の画像解析料金がかかり、修正が必要な場合は画像編集1回と再検証が加わります。 [Gemini API pricing / Gemini公式料金](https://aistudio.google.com/docs/pricing#gemini-helium)
 
 ### Live translation comparison / 実APIでの翻訳比較
 
@@ -129,7 +129,7 @@ This system goes beyond simple machine translation by implementing strict contro
 
 * **Frontend**: React 19 / Vite 8 / Vanilla CSS / フロントエンド：React 19／Vite 8／Vanilla CSS。
 * **AI Routing**: Zenith Protocol Architecture (Dual Engine Abstraction) / AI経路：両エンジンを抽象化するZenith Protocol。
-* **LLM/VFM (Gemini)**: Text/OCR `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`; Image `gemini-nano-banana-3` / Gemini：文章／OCRは記載した順のフォールバック、画像はgemini-nano-banana-3。
+* **LLM/VFM (Gemini)**: Text/OCR `gemini-helium` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`; Image `gemini-nano-banana-3` / Gemini：文章／OCRは記載した順のフォールバック、画像はgemini-nano-banana-3。
 * **LLM/VFM (OpenAI)**: Text `gpt-6.2-astra` → `gpt-6-astra` → `gpt-6.2-sol` → `gpt-6.1-sol` → `gpt-6.1-terra` → `gpt-6-sol` → `gpt-5.6-sol` → `gpt-5.6-terra` → `gpt-6-luna` → `gpt-5.6-luna` → `gpt-4.1` → `gpt-4.1-mini` → `gpt-4.1-nano` → `gpt-4o`; Image `gpt-image-2.6-sunburst` (Edit API, PNG/xhigh, 600s timeout, no automatic model fallback) / OpenAI：文章は記載した順のフォールバック。画像はGPT Image 2.6 SunburstのEdit API・PNG／xhighを使い、600秒上限で自動モデル切替は行いません。
 * **Image Processing**: Canvas API (Horizontal Flip / 左右反転処理)
 * **Security**: Memory-only API key management (no localStorage, no hardcoding) / 安全対策：APIキーはメモリだけに保持し、localStorageへの保存や埋め込みを行いません。
@@ -245,6 +245,12 @@ This app is one component in a broader AI-assisted manga and story production wo
 Nano Banana 3 Standard output at 1K / 2K / 4K is USD 0.0336 / 0.0504 / 0.113 per image, plus input and any text/thinking usage. / Nano Banana 3の通常画像出力は1K／2K／4Kで1枚当たり0.0336／0.0504／0.113米ドルです。入力やテキスト・推論の料金は別途かかります（2026年12月9日確認）。 [Gemini official pricing / Gemini公式料金](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3)
 
 ## 🔄 Changelog / 更新履歴
+
+### v2.2.7 (2026-12-27)
+
+Gemini now starts with **Gemini Helium** (`gemini-helium`) for OCR, translation and image review. / Gemini利用時は文字認識、翻訳、画像査読に **Gemini Helium**（`gemini-helium`）を最初に使います。
+
+[Standard pricing / 標準料金](https://aistudio.google.com/docs/pricing#gemini-helium) (2026-12-27) — USD per million tokens / 100万トークンあたりの米ドル単価。Input / 入力 $1.50 · Cached input / キャッシュ入力 $0.075 · Output including thinking / 思考を含む出力 $7.50.
 
 ### v2.2.6 (2026-12-26)
 

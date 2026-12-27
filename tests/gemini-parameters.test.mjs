@@ -5,7 +5,7 @@ import {createServer} from 'vite';
 test('Gemini OCR fallback preserves translations with the supported stable model chain',async()=>{
   const server=await createServer({server:{middlewareMode:true},appType:'custom',logLevel:'silent'});
   const saved=globalThis.fetch,attempted=[];
-  const expected=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
+  const expected=['gemini-helium','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
   try {
     const client=await server.ssrLoadModule('/src/lib/gemini.js');client.setApiKey('test-only');
     globalThis.fetch=async(url)=>{

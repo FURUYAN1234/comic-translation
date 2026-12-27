@@ -132,7 +132,7 @@ test('the app waits for key verification, preserves a portrait page on rejection
         return new Promise(resolve => { delayedModels = resolve; });
       }
       if (runtimeKeyRejects) return Response.json({ error: { status: 'PERMISSION_DENIED' } }, { status: 403 });
-      return Response.json({ models: [{ name: 'models/gemini-3.8-flash' }] });
+      return Response.json({ models: [{ name: 'models/gemini-helium' }] });
     }
     assert.equal(key, validKey);
     if (runtimeKeyRejects) return invalidGemini();
@@ -143,7 +143,7 @@ test('the app waits for key verification, preserves a portrait page on rejection
       if (parts[1].inlineData) {
         assert.deepEqual(parts[1].inlineData, parts[0].inlineData);
         assert.match(parts[2].text, /Independently proofread/);
-        return Response.json({ modelVersion: 'gemini-3.8-flash', candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"verdict":"pass","issues":[]}' }] } }] });
+        return Response.json({ modelVersion: 'gemini-helium', candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"verdict":"pass","issues":[]}' }] } }] });
       }
       return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
         layout: { type: '4koma', panels: ['1コマ目', '2コマ目', '3コマ目', '4コマ目'] },
@@ -224,7 +224,7 @@ test('the app waits for key verification, preserves a portrait page on rejection
   assert.equal(generated.model, model);
   assert.equal(generated.imageData, original);
   assert.equal(generated.reviewStatus, 'passed');
-  assert.equal(state.imageResult.reviewModel, 'gemini-3.8-flash');
+  assert.equal(state.imageResult.reviewModel, 'gemini-helium');
   assert.equal(state.imageResult.fileName, state.originalFileName);
   assert.deepEqual(pageSettings(), initial);
 });
